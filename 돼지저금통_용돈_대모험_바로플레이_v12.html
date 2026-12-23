@@ -1,0 +1,2751 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>돼지저금통의 용돈 대모험 — 3보스 에디션 v14</title>
+<style>
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #101522;
+    font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  }
+  #game-wrap {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    background: #87cefa;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+  #hud {
+    position: absolute;
+    top: 10px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .pill {
+    background: rgba(16, 21, 34, 0.85);
+    color: #fff;
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 800;
+    border: 2px solid rgba(255, 255, 255, 0.22);
+    white-space: nowrap;
+  }
+  .hp-pill { color: #ff7ea0; font-size: 14.5px; }
+  .coin-pill { color: #ffd54f; }
+  .stage-pill { color: #80e5ff; }
+  #progress-box {
+    flex: 1;
+    max-width: 240px;
+    min-width: 120px;
+    background: rgba(16, 21, 34, 0.85);
+    border: 2px solid rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    padding: 5px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  #progress-label {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #ffe082;
+    display: flex;
+    justify-content: space-between;
+  }
+  #progress-track {
+    width: 100%;
+    height: 7px;
+    background: rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  #progress-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #4fc3f7, #ffd54f, #ff7eb3);
+    border-radius: 999px;
+    transition: width 0.1s linear;
+  }
+  .hud-btn {
+    pointer-events: auto;
+    background: rgba(16, 21, 34, 0.88);
+    color: #fff;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  #banner {
+    position: absolute;
+    top: 62px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-16px);
+    background: rgba(18, 23, 40, 0.94);
+    color: #fff;
+    padding: 10px 22px;
+    border-radius: 16px;
+    font-size: 15.5px;
+    font-weight: 900;
+    border: 2px solid rgba(255, 213, 79, 0.8);
+    opacity: 0;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    pointer-events: none;
+    z-index: 12;
+    white-space: nowrap;
+  }
+  #banner.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  #controls {
+    position: fixed;
+    left: 18px;
+    right: 18px;
+    bottom: 18px;
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+    z-index: 40;
+  }
+  .right-pad {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .ctrl-btn {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: 156px;
+    height: 80px;
+    border-radius: 22px;
+    border: 3.5px solid #ffffff;
+    font-size: 21px;
+    font-weight: 900;
+    color: #ffffff;
+    cursor: pointer;
+    box-shadow: 0 7px 0 rgba(0, 0, 0, 0.36);
+  }
+  .ctrl-btn:active, .ctrl-btn.pressed {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+  }
+  #jump-btn { background: linear-gradient(180deg, #4fc3f7 0%, #0288d1 100%); }
+  #slide-btn { background: linear-gradient(180deg, #ff8a65 0%, #e64a19 100%); }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(12, 16, 28, 0.76);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 20px;
+  }
+  .overlay.hidden { display: none !important; }
+
+  @media (max-width: 640px) {
+    #controls {
+      left: 12px;
+      right: 12px;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      gap: 10px;
+    }
+    .ctrl-btn {
+      width: 44vw;
+      max-width: 168px;
+      min-width: 112px;
+      height: 68px;
+      font-size: 18px;
+      border-radius: 18px;
+    }
+    #hud {
+      top: 8px;
+      left: 10px;
+      right: 10px;
+      gap: 4px;
+    }
+    .pill {
+      padding: 5px 8px;
+      font-size: 11.5px;
+    }
+    .hud-btn {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    #progress-box {
+      min-width: 84px;
+      max-width: 140px;
+      padding: 4px 8px;
+    }
+  }
+
+  .card {
+    width: 100%;
+    max-width: 485px;
+    background: #fffdf9;
+    color: #1e2433;
+    border-radius: 26px;
+    padding: 26px 24px;
+    text-align: center;
+    border: 4px solid #ff8ab5;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.38);
+  }
+  .card h1 { margin: 0 0 8px; font-size: 26px; color: #22283a; }
+  .card p { margin: 0 0 14px; font-size: 14px; line-height: 1.55; color: #4a5268; }
+  .guide-box {
+    background: #fff3f8;
+    border: 2px solid #ffd1e3;
+    border-radius: 16px;
+    padding: 12px 14px;
+    text-align: left;
+    font-size: 13px;
+    line-height: 1.65;
+    color: #2d3446;
+    margin-bottom: 18px;
+  }
+  .primary-btn {
+    width: 100%;
+    padding: 16px 22px;
+    font-size: 20px;
+    font-weight: 900;
+    color: #fff;
+    background: linear-gradient(180deg, #ff7eb3 0%, #f4478a 100%);
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    border-radius: 18px;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #b82962;
+  }
+  .primary-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #b82962;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .stat-item {
+    background: #f5f7fc;
+    border-radius: 12px;
+    padding: 10px 6px;
+    border: 1px solid #e1e6f2;
+  }
+  .stat-label { font-size: 12px; color: #677088; margin-bottom: 4px; }
+  .stat-val { font-size: 16px; font-weight: 800; color: #1e2433; }
+</style>
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+  <div id="hud">
+    <div class="hud-group">
+      <div class="pill hp-pill" id="hp-display">♥♥♥</div>
+      <div class="pill stage-pill" id="stage-display">1단계 · 햇살 공원</div>
+      <div class="pill" id="dist-display">0m</div>
+    </div>
+    <div id="progress-box">
+      <div id="progress-label">
+        <span id="prog-name">단계 진행도</span>
+        <span id="prog-pct">0%</span>
+      </div>
+      <div id="progress-track"><div id="progress-fill"></div></div>
+    </div>
+    <div class="hud-group">
+      <div class="pill coin-pill" id="coin-display">💰 300원</div>
+      <button id="sound-btn" class="hud-btn" type="button">🔊 소리 ON</button>
+    </div>
+  </div>
+
+  <div id="banner"></div>
+
+  <div id="controls">
+    <button id="jump-btn" class="ctrl-btn" type="button">⬆️ 점프</button>
+    <div class="right-pad">
+      <button id="slide-btn" class="ctrl-btn" type="button">⬇️ 슬라이드</button>
+    </div>
+  </div>
+
+  <div id="start-overlay" class="overlay">
+    <div class="card">
+      <h1>🐷 돼지저금통의 용돈 대모험</h1>
+      <p>나쁜 소비를 피하고 기회비용의 문에서 현명한 선택을 하며 <strong>과소비 괴물</strong>, <strong>인플레이션 마왕</strong>, 최종 보스 <strong>초고금리 황제</strong>까지 물리치세요!</p>
+      <div class="guide-box">
+        <div><strong>⬆️ 점프(2단 점프):</strong> Space / ↑ / W 또는 왼쪽 버튼</div>
+        <div><strong>⬇️ 슬라이드:</strong> ↓ / S 또는 오른쪽 아래 버튼</div>
+
+        <div><strong>⚠️ 피격 주의:</strong> 부딪치면 피가 줄고, 보유 보호막이 사라지며 잠시 새 보호막 생성이 막혀요!</div>
+      </div>
+      <button id="start-btn" class="primary-btn" type="button">게임 시작</button>
+    </div>
+  </div>
+
+  <div id="end-overlay" class="overlay hidden">
+    <div class="card">
+      <h1 id="end-title">게임 오버</h1>
+      <p id="end-sub">다음 도전에서는 더 멀리 달려봐요!</p>
+      <div class="stats-grid">
+        <div class="stat-item">
+          <div class="stat-label">도달 거리</div>
+          <div class="stat-val" id="end-dist">0m</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">모은 자산</div>
+          <div class="stat-val" id="end-coin">0원</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">보스 격파</div>
+          <div class="stat-val" id="end-boss">0회</div>
+        </div>
+      </div>
+      <button id="restart-btn" class="primary-btn" type="button">다시 달리기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let W = 960;
+  let H = 540;
+  let GROUND_Y = Math.round(H * 0.82);
+
+  const pig = {
+    x: 235,
+    y: GROUND_Y,
+    vy: 0,
+    jumpsUsed: 0,
+    maxJumps: 2,
+    sliding: false,
+    slideHolding: false,
+    slideTimer: 0,
+    invulnTimer: 0,
+    runCycle: 0,
+    blinkTimer: 2.2,
+    fallingHole: false,
+    holeFallTimer: 0
+  };
+
+  const boss = {
+    active: false,
+    kind: 'goblin',
+    name: '과소비 괴물',
+    x: W + 190,
+    targetX: 745,
+    y: 230,
+    hp: 10,
+    maxHp: 10,
+    bobPhase: 0,
+    attackTimer: 0.85,
+    gateCooldown: 5.5,
+    angerPulse: 0,
+    patternState: 'idle', // 'idle' | 'windup' | 'charge' | 'recover' | 'slam' | 'laser_warn' | 'laser_fire'
+    patternTimer: 0,
+    chargeStartY: 0,
+    chargeTargetY: 0,
+    chargeSpeed: 0,
+    chargeHitDone: false,
+    patternCooldown: 3.4,
+    enraged: false,
+    laserY: 0,
+    laserHitDone: false
+  };
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const cssW = Math.max(320, Math.round(rect.width || window.innerWidth || 960));
+    const cssH = Math.max(240, Math.round(rect.height || window.innerHeight || 540));
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const prevGround = GROUND_Y;
+    W = cssW;
+    H = cssH;
+    GROUND_Y = Math.round(H * 0.82);
+    if (pig.y >= prevGround - 2 || pig.y > GROUND_Y) {
+      pig.y = GROUND_Y;
+    }
+    pig.x = W <= 640 ? Math.min(250, Math.round(W * 0.44)) : 235;
+    boss.targetX = Math.max(260, W - 215);
+    if (!boss.active) {
+      boss.x = W + 190;
+    }
+  }
+
+  function drawRoundRect(c, x, y, w, h, r) {
+    const rad = Math.max(0, Math.min(r, w * 0.5, h * 0.5));
+    c.beginPath();
+    c.moveTo(x + rad, y);
+    c.lineTo(x + w - rad, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + rad);
+    c.lineTo(x + w, y + h - rad);
+    c.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    c.lineTo(x + rad, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - rad);
+    c.lineTo(x, y + rad);
+    c.quadraticCurveTo(x, y, x + rad, y);
+    c.closePath();
+  }
+
+  function drawBossPortraitCanvas(kind) {
+    const off = document.createElement('canvas');
+    off.width = 160;
+    off.height = 160;
+    const octx = off.getContext('2d');
+    octx.save();
+    octx.beginPath();
+    octx.arc(80, 80, 80, 0, Math.PI * 2);
+    octx.clip();
+
+    const bg = octx.createRadialGradient(80, 64, 12, 80, 80, 90);
+    if (kind === 'goblin') {
+      bg.addColorStop(0, '#ff8a65');
+      bg.addColorStop(1, '#bf360c');
+    } else if (kind === 'inflation') {
+      bg.addColorStop(0, '#ff5252');
+      bg.addColorStop(1, '#4a0000');
+    } else {
+      bg.addColorStop(0, '#ffd54f');
+      bg.addColorStop(0.55, '#d81b60');
+      bg.addColorStop(1, '#2a0845');
+    }
+    octx.fillStyle = bg;
+    octx.fillRect(0, 0, 160, 160);
+
+    octx.fillStyle = kind === 'goblin' ? '#ffe0b2' : (kind === 'inflation' ? '#ffccbc' : '#ffe082');
+    octx.strokeStyle = kind === 'goblin' ? '#4e342e' : '#260000';
+    octx.lineWidth = 5;
+    octx.beginPath();
+    octx.arc(80, 88, 50, 0, Math.PI * 2);
+    octx.fill();
+    octx.stroke();
+
+    if (kind === 'rate_emperor') {
+      octx.fillStyle = '#ffca28';
+      octx.strokeStyle = '#4a148c';
+      octx.lineWidth = 3.5;
+      octx.beginPath();
+      octx.moveTo(42, 54); octx.lineTo(52, 26); octx.lineTo(68, 44);
+      octx.lineTo(80, 20); octx.lineTo(92, 44); octx.lineTo(108, 26); octx.lineTo(118, 54);
+      octx.closePath();
+      octx.fill();
+      octx.stroke();
+    }
+
+    octx.strokeStyle = '#1a0000';
+    octx.lineWidth = 6;
+    octx.lineCap = 'round';
+    octx.beginPath();
+    octx.moveTo(38, 66); octx.lineTo(66, 77);
+    octx.moveTo(122, 66); octx.lineTo(94, 77);
+    octx.stroke();
+
+    octx.fillStyle = '#ffffff';
+    octx.beginPath();
+    octx.arc(58, 84, 9.5, 0, Math.PI * 2);
+    octx.arc(102, 84, 9.5, 0, Math.PI * 2);
+    octx.fill();
+
+    octx.fillStyle = kind === 'rate_emperor' ? '#aa00ff' : '#d50000';
+    octx.beginPath();
+    octx.arc(57, 84, 4.8, 0, Math.PI * 2);
+    octx.arc(101, 84, 4.8, 0, Math.PI * 2);
+    octx.fill();
+
+    octx.strokeStyle = '#b71c1c';
+    octx.lineWidth = 5;
+    octx.beginPath();
+    if (kind === 'goblin') {
+      octx.arc(80, 114, 21, Math.PI * 1.15, Math.PI * 1.85);
+    } else {
+      octx.moveTo(48, 116); octx.lineTo(64, 105); octx.lineTo(80, 117); octx.lineTo(96, 105); octx.lineTo(112, 116);
+    }
+    octx.stroke();
+
+    octx.font = '900 18px "Apple SD Gothic Neo", sans-serif';
+    octx.textAlign = 'center';
+    octx.fillStyle = '#fff59d';
+    octx.strokeStyle = '#2b1408';
+    octx.lineWidth = 4;
+    const badgeText = kind === 'goblin' ? '💸 낭비왕' : (kind === 'inflation' ? '📈 물가폭등' : '👑 고금리황제');
+    octx.strokeText(badgeText, 80, 146);
+    octx.fillText(badgeText, 80, 146);
+
+    octx.restore();
+    return off;
+  }
+
+  const goblinPortrait = drawBossPortraitCanvas('goblin');
+  const inflationPortrait = drawBossPortraitCanvas('inflation');
+  const rateEmperorPortrait = drawBossPortraitCanvas('rate_emperor');
+
+  const hpEl = document.getElementById('hp-display');
+  const stageEl = document.getElementById('stage-display');
+  const distEl = document.getElementById('dist-display');
+  const coinEl = document.getElementById('coin-display');
+  const progNameEl = document.getElementById('prog-name');
+  const progPctEl = document.getElementById('prog-pct');
+  const progFillEl = document.getElementById('progress-fill');
+  const soundBtn = document.getElementById('sound-btn');
+  const bannerEl = document.getElementById('banner');
+  const jumpBtn = document.getElementById('jump-btn');
+  const slideBtn = document.getElementById('slide-btn');
+  const startOverlay = document.getElementById('start-overlay');
+  const endOverlay = document.getElementById('end-overlay');
+  const startBtn = document.getElementById('start-btn');
+  const restartBtn = document.getElementById('restart-btn');
+
+  let audioCtx = null;
+  let soundOn = true;
+
+  function ensureAudio() {
+    if (!soundOn) return null;
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    } catch (_) { return null; }
+  }
+
+  function playTone(freq, duration, type = 'sine', gainVal = 0.08, slideTo = null) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    try {
+      const now = ac.currentTime;
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+      gain.gain.setValueAtTime(gainVal, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    } catch (_) {}
+  }
+
+  function playJumpSound(isDouble) { playTone(isDouble ? 560 : 400, 0.14, 'triangle', 0.09, isDouble ? 850 : 640); }
+  function playSlideSound() { playTone(260, 0.12, 'sine', 0.07, 140); }
+  function playCoinSound(gold = false) { playTone(gold ? 990 : 780, 0.11, 'sine', 0.08, gold ? 1340 : 1040); }
+  function playHitSound() { playTone(165, 0.26, 'sawtooth', 0.11, 62); }
+  function playGateSound(good = true) { playTone(good ? 523 : 330, 0.16, 'triangle', 0.1, good ? 784 : 250); }
+  function playBossHitSound() { playTone(340, 0.18, 'square', 0.08, 680); }
+  function playVictorySound() {
+    playTone(523.25, 0.14, 'triangle', 0.09);
+    setTimeout(() => playTone(659.25, 0.14, 'triangle', 0.09), 120);
+    setTimeout(() => playTone(783.99, 0.14, 'triangle', 0.09), 240);
+    setTimeout(() => playTone(1046.5, 0.32, 'triangle', 0.1), 360);
+  }
+
+  soundBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? '🔊 소리 ON' : '🔇 소리 OFF';
+    if (soundOn) ensureAudio();
+  });
+
+  let bannerTimer = null;
+  function showBanner(text, ms = 2200) {
+    bannerEl.textContent = text;
+    bannerEl.classList.add('show');
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => bannerEl.classList.remove('show'), ms);
+  }
+
+  const STAGE1_END = 285;
+  const STAGE2_END = 610;
+  const STAGE3_END = 960;
+
+  const state = {
+    mode: 'start',
+    phase: 'stage1',
+    distance: 0,
+    rawPx: 0,
+    money: 300,
+    hp: 3,
+    maxHp: 3,
+    shieldCount: 0,
+    shieldTimer: 0,
+    shieldLockTimer: 0,
+    bossDefeated: 0,
+    baseSpeed: 475,
+    shake: 0,
+    slowMoTimer: 0,
+    flashAlpha: 0,
+    flashColor: 'rgba(255, 64, 108, 0.32)',
+    spawnTimer: 1.0,
+    coinTimer: 0.65,
+    gateTimer: 7.5,
+    boss1Spawned: false,
+    boss2Spawned: false,
+    boss3Spawned: false,
+    finaleTimer: 0,
+    finaleCoinTimer: 0,
+    finaleStageShown: 0,
+    gameoverWrapTimer: 0,
+    magnetTimer: 0,
+    feverTimer: 0,
+    piggyGauge: 0,
+    piggyGaugeMax: 1500,
+    itemSpawnTimer: 4.5,
+    combo: 0,
+    maxCombo: 0,
+    paused: false,
+    bestDist: Number(localStorage.getItem('piggy_best_dist') || 0),
+    bestMoney: Number(localStorage.getItem('piggy_best_money') || 0)
+  };
+
+  let holes = [];
+  let obstacles = [];
+  let coins = [];
+  let projectiles = [];
+  let gates = [];
+  let items = [];
+  let particles = [];
+  let shockwaves = [];
+
+  function triggerBossExplosion(bx, by, kind) {
+    state.shake = 22;
+    state.flashColor = kind === 'rate_emperor' ? 'rgba(255, 213, 79, 0.36)' : 'rgba(255, 112, 67, 0.34)';
+    state.flashAlpha = 0.85;
+    playHitSound();
+    setTimeout(() => playBossHitSound(), 90);
+    setTimeout(() => playCoinSound(true), 180);
+
+    const palette = kind === 'rate_emperor'
+      ? ['#ffd54f', '#ff4081', '#80e5ff', '#ffffff', '#aa00ff']
+      : (kind === 'inflation'
+        ? ['#ff1744', '#ff9100', '#ffd54f', '#ffffff']
+        : ['#ff7043', '#ffd54f', '#80ff9d', '#ffffff']);
+
+    for (let ring = 0; ring < 3; ring++) {
+      shockwaves.push({
+        x: bx,
+        y: by,
+        r: 18 + ring * 16,
+        maxR: 165 + ring * 55,
+        color: palette[ring % palette.length],
+        life: 0.55 + ring * 0.12,
+        maxLife: 0.55 + ring * 0.12
+      });
+    }
+
+    for (let i = 0; i < 36; i++) {
+      const ang = (Math.PI * 2 * i) / 36 + (Math.random() - 0.5) * 0.25;
+      const spd = 140 + Math.random() * 440;
+      particles.push({
+        x: bx + (Math.random() - 0.5) * 28,
+        y: by + (Math.random() - 0.5) * 28,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 90,
+        size: 5 + Math.random() * 7.5,
+        color: palette[i % palette.length],
+        life: 0.65 + Math.random() * 0.45
+      });
+    }
+    addFloatText(bx, by - 45, '💥 보스 대폭발! 💥', '#ffd54f');
+  }
+
+  let floatTexts = [];
+  let sceneryOffset = 0;
+
+  const BAD_CONSUMPTION_LABELS = ['충동구매', '구독료 낭비', '과소비', '명품할부', '고금리대출'];
+
+  const NORMAL_GATES = [
+    { topLabel: '📈 복리 적금 (+400원)', botLabel: '🧋 간식 소비 (-150원)', topReward: 400, botReward: -150, topGood: true, botGood: false },
+    { topLabel: '🛍️ 충동 쇼핑 (-200원)', botLabel: '📚 경제 공부 (+350원)', topReward: -200, botReward: 350, topGood: false, botGood: true },
+    { topLabel: '🛡️ 비상금 확보 (+250원)', botLabel: '💸 무리한 지출 (-100원)', topReward: 250, botReward: -100, topGood: true, botGood: false }
+  ];
+
+  const BOSS_GATES = [
+    { topLabel: '⚡ 유도 반격 코인!', botLabel: '🔥 물가 폭등 (-200원)', topGold: true, botReward: -200, topGood: true, botGood: false },
+    { topLabel: '📉 빚 탕감 (-150원)', botLabel: '⚡ 유도 반격 코인!', topReward: -150, botGold: true, topGood: false, botGood: true }
+  ];
+
+  function registerCombo(sourceX, sourceY, baseBonus = 30) {
+    state.combo += 1;
+    if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+    if (state.combo > 0 && state.combo % 4 === 0) {
+      const bonus = baseBonus * Math.min(4, Math.floor(state.combo / 4));
+      state.money += bonus;
+      playCoinSound(true);
+      spawnParticles(sourceX, sourceY - 12, '#80ff9d', 10, 1.0);
+      addFloatText(sourceX, sourceY - 46, `🔥 ${state.combo}콤보 +${bonus}원`, '#80ff9d');
+    } else if (state.combo >= 2) {
+      addFloatText(sourceX, sourceY - 32, `${state.combo} COMBO!`, '#ffe082');
+    }
+  }
+
+  function breakCombo() {
+    if (state.combo >= 3) {
+      addFloatText(pig.x, pig.y - 96, `콤보 끊김 (${state.combo}콤보)`, '#ff9e9e');
+    }
+    state.combo = 0;
+  }
+
+  function spawnParticles(x, y, color, count = 10, speedScale = 1) {
+    if (particles.length > 45) particles.splice(0, particles.length - 45);
+    const capped = Math.min(count, 8);
+    for (let i = 0; i < capped; i++) {
+      const angle = (Math.PI * 2 * i) / capped + (Math.random() - 0.5) * 0.5;
+      const spd = (85 + Math.random() * 180) * speedScale;
+      particles.push({
+        x, y,
+        vx: Math.cos(angle) * spd,
+        vy: Math.sin(angle) * spd - 55,
+        size: 3.5 + Math.random() * 4,
+        color,
+        life: 0.48 + Math.random() * 0.25
+      });
+    }
+  }
+
+  function addFloatText(x, y, text, color = '#fff') {
+    floatTexts.push({ x, y, text, color, life: 1.05 });
+  }
+
+  function fireGuidedCounterCoin() {
+    projectiles.push({
+      x: pig.x + 36,
+      y: pig.y - 38,
+      r: 17,
+      vx: 560,
+      vy: -140,
+      fromPlayer: true,
+      guided: true,
+      damage: 1
+    });
+    playBossHitSound();
+    addFloatText(pig.x + 24, pig.y - 78, '⚡ 유도 반격 코인! (-1 HP)', '#ffd54f');
+  }
+
+  function addPiggyGauge(amount) {
+    if (amount <= 0) return;
+    state.piggyGauge += amount;
+    if (state.piggyGauge >= state.piggyGaugeMax) {
+      state.piggyGauge = 0;
+      if (state.shieldLockTimer > 0) {
+        addFloatText(pig.x, pig.y - 84, '🐷 저금통 완충! (보호막 봉인 중)', '#ffd54f');
+      } else {
+        state.shieldCount = Math.min(2, state.shieldCount + 1);
+        state.shieldTimer = Math.max(state.shieldTimer, 3.6);
+        playCoinSound(true);
+        spawnParticles(pig.x, pig.y - 32, '#ffd54f', 16, 1.15);
+        addFloatText(pig.x, pig.y - 86, `🐷 황금 저금통 완충! 🛡️ 보호막 획득 (${state.shieldCount}겹)`, '#ffd54f');
+      }
+    }
+  }
+
+  function updateHud() {
+    const shieldIcon = state.shieldCount > 0 ? ` 🛡️x${state.shieldCount}` : (state.shieldLockTimer > 0 ? ' 🚫🛡️' : '');
+    hpEl.textContent = '♥'.repeat(Math.max(0, state.hp)) + '♡'.repeat(Math.max(0, state.maxHp - state.hp)) + shieldIcon;
+    distEl.textContent = `${Math.floor(state.distance)}m`;
+    coinEl.textContent = `💰 ${state.money.toLocaleString()}원`;
+
+    let pct = 0;
+    if (state.phase === 'stage1') {
+      stageEl.textContent = '1단계 · 햇살 공원';
+      progNameEl.textContent = '1단계 → 과소비 괴물';
+      pct = Math.max(0, Math.min(100, (state.distance / STAGE1_END) * 100));
+    } else if (state.phase === 'boss1') {
+      stageEl.textContent = '보스 1 · 과소비 괴물';
+      progNameEl.textContent = `과소비 괴물 (${Math.max(0, boss.hp)}/${boss.maxHp})`;
+      pct = Math.max(0, Math.min(100, ((boss.maxHp - boss.hp) / boss.maxHp) * 100));
+    } else if (state.phase === 'stage2') {
+      stageEl.textContent = '2단계 · 네온 금융가';
+      progNameEl.textContent = '2단계 → 인플레이션 마왕';
+      pct = Math.max(0, Math.min(100, ((state.distance - STAGE1_END) / (STAGE2_END - STAGE1_END)) * 100));
+    } else if (state.phase === 'boss2') {
+      stageEl.textContent = '보스 2 · 인플레이션 마왕';
+      progNameEl.textContent = `인플레이션 마왕 (${Math.max(0, boss.hp)}/${boss.maxHp})`;
+      pct = Math.max(0, Math.min(100, ((boss.maxHp - boss.hp) / boss.maxHp) * 100));
+    } else if (state.phase === 'stage3') {
+      stageEl.textContent = '3단계 · 금리 폭풍 성채';
+      progNameEl.textContent = '3단계 → 초고금리 황제';
+      pct = Math.max(0, Math.min(100, ((state.distance - STAGE2_END) / (STAGE3_END - STAGE2_END)) * 100));
+    } else {
+      stageEl.textContent = '최종 보스 · 초고금리 황제';
+      progNameEl.textContent = `초고금리 황제 (${Math.max(0, boss.hp)}/${boss.maxHp})`;
+      pct = Math.max(0, Math.min(100, ((boss.maxHp - boss.hp) / boss.maxHp) * 100));
+    }
+
+    progPctEl.textContent = `${Math.floor(pct)}%`;
+    progFillEl.style.width = `${pct}%`;
+  }
+
+  function resetGame() {
+    state.mode = 'playing';
+    state.phase = 'stage1';
+    state.distance = 0;
+    state.rawPx = 0;
+    state.money = 300;
+    state.hp = 3;
+    state.maxHp = 3;
+    state.shieldCount = 0;
+    state.shieldTimer = 0;
+    state.shieldLockTimer = 0;
+    state.bossDefeated = 0;
+    state.baseSpeed = 475;
+    state.shake = 0;
+    state.slowMoTimer = 0;
+    state.flashAlpha = 0;
+    state.spawnTimer = 0.65;
+    state.coinTimer = 0.52;
+    state.gateTimer = 7.5;
+    state.boss1Spawned = false;
+    state.boss2Spawned = false;
+    state.boss3Spawned = false;
+    state.finaleTimer = 0;
+    state.finaleCoinTimer = 0;
+    state.finaleStageShown = 0;
+    state.gameoverWrapTimer = 0;
+    state.magnetTimer = 0;
+    state.feverTimer = 0;
+    state.piggyGauge = 0;
+    state.itemSpawnTimer = 4.5;
+    state.combo = 0;
+    state.maxCombo = 0;
+    state.paused = false;
+
+    pig.x = W <= 640 ? Math.min(250, Math.round(W * 0.44)) : 235;
+    pig.y = GROUND_Y;
+    pig.vy = 0;
+    pig.jumpsUsed = 0;
+    pig.sliding = false;
+    pig.slideHolding = false;
+    pig.slideTimer = 0;
+    pig.invulnTimer = 0;
+    pig.runCycle = 0;
+    pig.blinkTimer = 2.0;
+    pig.fallingHole = false;
+    pig.holeFallTimer = 0;
+
+    boss.active = false;
+    boss.kind = 'goblin';
+    boss.name = '과소비 괴물';
+    boss.x = W + 190;
+    boss.targetX = Math.max(260, W - 215);
+    boss.y = Math.round(GROUND_Y * 0.5);
+    boss.hp = 12;
+    boss.maxHp = 12;
+    boss.bobPhase = 0;
+    boss.attackTimer = 0.85;
+    boss.gateCooldown = 5.0;
+    boss.angerPulse = 0;
+    boss.patternState = 'idle';
+    boss.patternTimer = 0;
+    boss.chargeStartY = 0;
+    boss.chargeTargetY = 0;
+    boss.chargeSpeed = 0;
+    boss.chargeHitDone = false;
+    boss.patternCooldown = 3.2;
+    boss.enraged = false;
+
+    holes = [];
+    obstacles = [];
+    coins = [];
+    projectiles = [];
+    gates = [];
+    items = [];
+    particles = [];
+    floatTexts = [];
+
+    updateHud();
+    showBanner('1단계 · 햇살 공원 출발! (285m 보스 1)', 2200);
+  }
+
+  function triggerJump() {
+    ensureAudio();
+    if (state.mode !== 'playing' && state.mode !== 'victory_finale') return;
+    if (pig.fallingHole) return;
+    if (pig.jumpsUsed < pig.maxJumps) {
+      const isDouble = pig.jumpsUsed > 0;
+      pig.sliding = false;
+      pig.slideTimer = 0;
+      pig.vy = isDouble ? -645 : -685;
+      pig.jumpsUsed += 1;
+      playJumpSound(isDouble);
+      spawnParticles(pig.x, pig.y - 6, isDouble ? '#ffe082' : '#ffffff', isDouble ? 10 : 7, 0.85);
+    }
+  }
+
+  function setSlide(active) {
+    ensureAudio();
+    if (active) {
+      pig.slideHolding = true;
+      if (state.mode !== 'playing' || pig.fallingHole) return;
+      if (pig.y < GROUND_Y - 2) {
+        pig.vy = Math.max(pig.vy + 540, 580);
+        pig.sliding = true;
+        pig.slideTimer = 0.65;
+        playSlideSound();
+      } else if (!pig.sliding) {
+        pig.sliding = true;
+        pig.slideTimer = 0.65;
+        playSlideSound();
+      } else {
+        pig.slideTimer = Math.max(pig.slideTimer, 0.45);
+      }
+    } else {
+      pig.slideHolding = false;
+      if (pig.slideTimer <= 0.12) pig.sliding = false;
+    }
+  }
+
+  function startGame() {
+    ensureAudio();
+    startOverlay.classList.add('hidden');
+    startOverlay.style.display = 'none';
+    endOverlay.classList.add('hidden');
+    endOverlay.style.display = 'none';
+    resetGame();
+  }
+
+  function restartGame() {
+    ensureAudio();
+    endOverlay.classList.add('hidden');
+    endOverlay.style.display = 'none';
+    resetGame();
+  }
+
+  startBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); startGame(); });
+  restartBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); restartGame(); });
+
+  window.addEventListener('keydown', (e) => {
+    if (['Space', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyS', 'Enter'].includes(e.code)) {
+      e.preventDefault();
+    }
+    if (state.mode === 'start' && (e.code === 'Space' || e.code === 'Enter')) { startGame(); return; }
+    if ((state.mode === 'gameover' || state.mode === 'victory') && (e.code === 'Space' || e.code === 'Enter')) { restartGame(); return; }
+    if ((e.code === 'KeyP' || e.code === 'Escape') && state.mode === 'playing') {
+      state.paused = !state.paused;
+      showBanner(state.paused ? '⏸ 일시정지 (P 또는 Esc로 재개)' : '▶ 다시 달리기!', 1400);
+      return;
+    }
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') { if (!e.repeat) triggerJump(); }
+    else if (e.code === 'ArrowDown' || e.code === 'KeyS') setSlide(true);
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') setSlide(false);
+  });
+
+  jumpBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); jumpBtn.classList.add('pressed'); triggerJump(); });
+  jumpBtn.addEventListener('pointerup', () => jumpBtn.classList.remove('pressed'));
+  jumpBtn.addEventListener('pointerleave', () => jumpBtn.classList.remove('pressed'));
+
+  slideBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); slideBtn.classList.add('pressed'); setSlide(true); });
+  slideBtn.addEventListener('pointerup', () => { slideBtn.classList.remove('pressed'); setSlide(false); });
+  slideBtn.addEventListener('pointerleave', () => { slideBtn.classList.remove('pressed'); setSlide(false); });
+
+  let touchStartY = null;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state.mode !== 'playing' && state.mode !== 'victory_finale') return;
+    ensureAudio();
+    touchStartY = e.clientY;
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (touchStartY === null || (state.mode !== 'playing' && state.mode !== 'victory_finale')) return;
+    const dy = e.clientY - touchStartY;
+    if (dy > 34) { setSlide(true); touchStartY = e.clientY; }
+    else if (dy < -34) { triggerJump(); touchStartY = e.clientY; }
+  });
+  canvas.addEventListener('pointerup', () => {
+    touchStartY = null;
+    if (!pig.slideHolding) setSlide(false);
+  });
+
+  function startGameOverWrap() {
+    state.mode = 'gameover_wrap';
+    state.gameoverWrapTimer = 1.05;
+    obstacles = [];
+    projectiles = [];
+    gates = [];
+    holes = [];
+    showBanner('💥 체력 소진! 오늘의 모험을 정리하고 있어요...', 1050);
+  }
+
+  function finishGame(victory) {
+    if (state.mode === 'victory' || state.mode === 'gameover') return;
+    state.mode = victory ? 'victory' : 'gameover';
+    document.getElementById('end-title').textContent = victory ? '👑 3보스 완전 정복!' : '💥 게임 오버';
+    document.getElementById('end-sub').textContent = victory
+      ? '과소비 괴물·인플레이션 마왕·초고금리 황제를 모두 물리쳤어요!'
+      : '기회비용의 문과 코인 활용으로 다시 도전해 보세요!';
+    const finalDist = Math.floor(state.distance);
+    if (finalDist > state.bestDist) {
+      state.bestDist = finalDist;
+      try { localStorage.setItem('piggy_best_dist', String(finalDist)); } catch (_) {}
+    }
+    if (state.money > state.bestMoney) {
+      state.bestMoney = state.money;
+      try { localStorage.setItem('piggy_best_money', String(state.money)); } catch (_) {}
+    }
+    document.getElementById('end-dist').textContent = `${finalDist}m (최고 ${state.bestDist}m)`;
+    document.getElementById('end-coin').textContent = `${state.money.toLocaleString()}원`;
+    document.getElementById('end-boss').textContent = `${state.bossDefeated}회 (최대 ${state.maxCombo}콤보)`;
+    endOverlay.classList.remove('hidden');
+    endOverlay.style.display = 'flex';
+  }
+
+  function damagePig(reasonText = '-1 ♥') {
+    if (pig.invulnTimer > 0 || state.mode !== 'playing') return;
+
+    if (state.shieldCount > 0) {
+      state.shieldCount = Math.max(0, state.shieldCount - 1);
+      if (state.shieldCount === 0) {
+        state.shieldTimer = 0;
+        state.shieldLockTimer = 2.0;
+      }
+      pig.invulnTimer = 1.15;
+      state.shake = 9;
+      state.flashColor = 'rgba(255, 213, 79, 0.25)';
+      state.flashAlpha = 0.55;
+      playGateSound(true);
+      spawnParticles(pig.x, pig.y - 30, '#ffd54f', 12, 1.0);
+      addFloatText(pig.x, pig.y - 78, '🛡️ 보호막 방어! (체력 유지)', '#ffd54f');
+      updateHud();
+      return;
+    }
+
+    state.hp = Math.max(0, state.hp - 1);
+    state.shieldLockTimer = Math.max(state.shieldLockTimer, 2.2);
+    breakCombo();
+    pig.invulnTimer = 1.15;
+    state.shake = 14;
+    state.flashColor = 'rgba(255, 64, 108, 0.34)';
+    state.flashAlpha = 0.78;
+    playHitSound();
+    spawnParticles(pig.x, pig.y - 34, '#ff5277', 14, 1.1);
+    addFloatText(pig.x, pig.y - 74, reasonText, '#ff6b8b');
+    updateHud();
+    if (state.hp <= 0) startGameOverWrap();
+  }
+
+  function startVictoryFinale() {
+    state.mode = 'victory_finale';
+    state.finaleTimer = 7.0;
+    state.finaleCoinTimer = 0.28;
+    state.finaleStageShown = 1;
+    state.money += 1500;
+    obstacles = [];
+    projectiles = [];
+    gates = [];
+    holes = [];
+    playVictorySound();
+    showBanner('👑 초고금리 황제 격파! 축하 보너스 +1,500원!', 2200);
+    updateHud();
+  }
+
+  // [v14 겹침 방지 핵심] 장애물·구멍·게이트·아이템과의 충돌/근접 판정 헬퍼
+  function isOverlappingAnyObstacle(x, y, radius, pad = 22) {
+    for (const h of holes) {
+      if (x + radius + pad > h.x && x - radius - pad < h.x + h.w && y + radius + pad > GROUND_Y - 12) {
+        return true;
+      }
+    }
+    for (const g of gates) {
+      if (x + radius + pad + 40 > g.x && x - radius - pad - 40 < g.x + g.w) {
+        return true;
+      }
+    }
+    for (const ob of obstacles) {
+      if (ob.kind === 'ground_spike' || ob.kind === 'double_jump_spike') {
+        const left = ob.x - pad;
+        const right = ob.x + ob.w + pad;
+        const top = GROUND_Y - ob.h - pad;
+        const bottom = GROUND_Y + pad;
+        if (x + radius > left && x - radius < right && y + radius > top && y - radius < bottom) {
+          return true;
+        }
+      } else if (ob.kind === 'ceiling_slide') {
+        const left = ob.x - pad;
+        const right = ob.x + ob.w + pad;
+        const top = ob.topY;
+        const bottom = ob.bottomY + pad;
+        if (x + radius > left && x - radius < right && y + radius > top && y - radius < bottom) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function isOverlappingAnyCoinOrItem(x, y, radius, minGap = 34) {
+    for (const c of coins) {
+      if (Math.hypot(c.x - x, c.y - y) < c.r + radius + minGap) {
+        return true;
+      }
+    }
+    for (const it of items) {
+      if (Math.hypot(it.x - x, it.y - y) < it.r + radius + minGap) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function isNearHoleOrGate(x, margin = 170) {
+    for (const h of holes) if (x > h.x - margin && x < h.x + h.w + margin) return true;
+    for (const g of gates) if (Math.abs(g.x - x) < margin + 320) return true;
+    return false;
+  }
+
+  function clearObstaclesNearGate(gateX, gateW) {
+    const clearLeft = gateX - 240;
+    const clearRight = gateX + gateW + 240;
+    obstacles = obstacles.filter((ob) => (ob.x + (ob.w || 0)) < clearLeft || ob.x > clearRight);
+    holes = holes.filter((h) => (h.x + (h.w || 0)) < clearLeft || h.x > clearRight);
+    coins = coins.filter((c) => c.x < clearLeft || c.x > clearRight);
+    items = items.filter((it) => it.x < clearLeft || it.x > clearRight);
+  }
+
+  function spawnGate(isBossGate = false) {
+    const gateX = W + 140;
+    const gateW = 280;
+    clearObstaclesNearGate(gateX, gateW);
+
+    const pool = isBossGate ? BOSS_GATES : NORMAL_GATES;
+    const tpl = pool[Math.floor(Math.random() * pool.length)];
+    const gateTopY = 64;
+    const splitY = Math.round((gateTopY + GROUND_Y) * 0.5);
+
+    gates.push({
+      x: gateX,
+      w: gateW,
+      splitY,
+      topLabel: tpl.topLabel,
+      botLabel: tpl.botLabel,
+      topReward: tpl.topReward || 0,
+      botReward: tpl.botReward || 0,
+      topGold: !!tpl.topGold,
+      botGold: !!tpl.botGold,
+      topGood: tpl.topGood,
+      botGood: tpl.botGood,
+      slowTriggered: false,
+      resolved: false
+    });
+  }
+
+  function spawnPattern() {
+    if (boss.active) return;
+    const x = W + 80;
+    if (isNearHoleOrGate(x, 200)) return;
+
+    const badLabel = BAD_CONSUMPTION_LABELS[Math.floor(Math.random() * BAD_CONSUMPTION_LABELS.length)];
+    const r = Math.random();
+
+    if (r < 0.18) {
+      const w = 98 + Math.random() * 32;
+      holes.push({ x, w });
+      const coinX = x + w * 0.5;
+      const coinY = GROUND_Y - 122;
+      if (!isOverlappingAnyObstacle(coinX, coinY, 14, 24) && !isOverlappingAnyCoinOrItem(coinX, coinY, 14, 30)) {
+        coins.push({ x: coinX, y: coinY, r: 14, val: 60, goldAtk: false, phase: Math.random() * Math.PI * 2 });
+      }
+    } else if (r < 0.44) {
+      const spikes = state.phase === 'stage1' ? (Math.random() < 0.35 ? 2 : 1) : (Math.random() < 0.6 ? 2 : 1);
+      const spikeW = 30;
+      obstacles.push({
+        kind: 'ground_spike',
+        x,
+        w: spikeW * spikes,
+        h: 46,
+        spikes,
+        label: badLabel
+      });
+    } else if (r < 0.64) {
+      obstacles.push({
+        kind: 'saw_roller',
+        x,
+        w: 52,
+        h: 44,
+        angle: 0,
+        label: '고금리 톱니'
+      });
+    } else if (r < 0.84) {
+      const w = 92;
+      const bottomY = GROUND_Y - 56;
+      const topY = 0;
+      obstacles.push({
+        kind: 'ceiling_slide',
+        x,
+        w,
+        topY,
+        bottomY,
+        label: badLabel
+      });
+    } else {
+      obstacles.push({
+        kind: 'double_jump_spike',
+        x,
+        w: 44,
+        h: 88,
+        label: '과소비 타워'
+      });
+    }
+  }
+
+  function spawnItem() {
+    const x = W + 70;
+    if (isNearHoleOrGate(x, 160)) return;
+    const kinds = ['magnet', 'fever', 'heart'];
+    const kind = kinds[Math.floor(Math.random() * kinds.length)];
+    const candidateHeights = [GROUND_Y - 122, GROUND_Y - 96, GROUND_Y - 42];
+    const shuffled = candidateHeights.sort(() => Math.random() - 0.5);
+
+    for (const y of shuffled) {
+      if (!isOverlappingAnyObstacle(x, y, 25, 28) && !isOverlappingAnyCoinOrItem(x, y, 25, 38)) {
+        items.push({
+          kind,
+          x,
+          y,
+          r: 25,
+          phase: Math.random() * Math.PI * 2
+        });
+        return;
+      }
+    }
+  }
+
+  function spawnCoinRow() {
+    const x = W + 60;
+    if (isNearHoleOrGate(x, 150)) return;
+
+    const isBossGold = boss.active ? (Math.random() < 0.85) : (Math.random() < 0.28);
+    const highLane = Math.random() < 0.5;
+    const y = isBossGold ? GROUND_Y - (highLane ? 118 : 36) : (highLane ? GROUND_Y - 116 : GROUND_Y - 32);
+    const count = isBossGold ? 1 : 3;
+    const baseVal = state.phase === 'stage3' || state.phase === 'boss3' ? 95 : (state.phase === 'stage2' || state.phase === 'boss2' ? 75 : 60);
+    const radius = isBossGold ? 19 : 14;
+
+    for (let i = 0; i < count; i++) {
+      const cx = x + i * 42;
+      if (isOverlappingAnyObstacle(cx, y, radius, 28)) continue;
+      if (isOverlappingAnyCoinOrItem(cx, y, radius, 32)) continue;
+      coins.push({
+        x: cx,
+        y,
+        r: radius,
+        val: isBossGold ? 140 : baseVal,
+        goldAtk: isBossGold,
+        phase: i * 0.5
+      });
+    }
+  }
+
+  function isOverlappingAnyProjectile(x, y, r, minGap = 34) {
+    for (const pr of projectiles) {
+      if (pr.fromPlayer) continue;
+      if (Math.hypot(pr.x - x, pr.y - y) < (pr.r || 22) + r + minGap) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function pushBossProjectile(pr) {
+    const r = pr.r || 23;
+    let adjustedY = pr.y;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      if (!isOverlappingAnyProjectile(pr.x, adjustedY, r, 36)) break;
+      adjustedY = adjustedY > GROUND_Y * 0.5 ? adjustedY - 58 : adjustedY + 58;
+      adjustedY = Math.max(76, Math.min(GROUND_Y - 24, adjustedY));
+    }
+    if (isOverlappingAnyProjectile(pr.x, adjustedY, r, 26)) return;
+    projectiles.push({ ...pr, y: adjustedY, r });
+  }
+
+  function spawnBossAttack() {
+    boss.angerPulse = 1.0;
+    const spdMul = boss.kind === 'rate_emperor' ? 1.35 : (boss.kind === 'inflation' ? 1.26 : 1.20);
+    const originX = boss.x - 42;
+    const originY = boss.y;
+    const roll = Math.random();
+
+    if (roll < 0.25) {
+      // Fired directly from boss toward mid-air
+      const targetY = GROUND_Y - 96;
+      pushBossProjectile({
+        x: originX,
+        y: originY - 12,
+        r: 24,
+        vx: -(state.baseSpeed * spdMul + 140),
+        vy: (targetY - (originY - 12)) * 1.4,
+        fromPlayer: false
+      });
+    } else if (roll < 0.50) {
+      // Fired from boss in a wave arc
+      pushBossProjectile({
+        x: originX,
+        y: originY,
+        r: 25,
+        vx: -(state.baseSpeed * spdMul + 150),
+        vy: -145,
+        fromPlayer: false,
+        wave: true,
+        age: 0
+      });
+    } else if (roll < 0.72) {
+      // Fired from boss diagonally down toward ground lane
+      const targetY = GROUND_Y - 30;
+      pushBossProjectile({
+        x: originX,
+        y: originY + 8,
+        r: 24,
+        vx: -(state.baseSpeed * spdMul + 145),
+        vy: Math.max(80, (targetY - (originY + 8)) * 1.5),
+        fromPlayer: false
+      });
+    } else if (roll < 0.88) {
+      // Launched upward/forward from boss and arcs down onto ground ahead of player as a lingering hazard
+      const landX = Math.max(pig.x + 190, Math.min(boss.x - 160, pig.x + 280));
+      const flightTime = Math.max(0.45, (originX - landX) / (state.baseSpeed * 0.85));
+      const grav = 520;
+      const vy0 = ((GROUND_Y - 25 - originY) - 0.5 * grav * flightTime * flightTime) / flightTime;
+      pushBossProjectile({
+        x: originX,
+        y: originY - 18,
+        r: 25,
+        vx: -(originX - landX) / flightTime,
+        vy: vy0,
+        gravity: grav,
+        dropHazard: true,
+        groundedTimer: 2.3,
+        fromPlayer: false
+      });
+    } else {
+      // Single aimed shot from the boss
+      const targetY = pig.y - (pig.sliding ? 22 : 44);
+      pushBossProjectile({
+        x: originX,
+        y: originY,
+        r: 23,
+        vx: -(state.baseSpeed * spdMul + 145),
+        vy: Math.max(-220, Math.min(220, (targetY - originY) * 1.45)),
+        fromPlayer: false
+      });
+    }
+  }
+
+  function startBoss(kind) {
+    obstacles = [];
+    holes = [];
+    boss.active = true;
+    boss.kind = kind;
+    boss.x = W + 190;
+    boss.targetX = Math.max(260, W - 215);
+    boss.bobPhase = 0;
+    boss.attackTimer = 0.75;
+    boss.gateCooldown = 5.5;
+    boss.angerPulse = 1.0;
+    boss.patternState = 'idle';
+    boss.patternTimer = 0;
+    boss.chargeStartY = 0;
+    boss.chargeTargetY = 0;
+    boss.chargeSpeed = 0;
+    boss.chargeHitDone = false;
+    boss.patternCooldown = 1.9;
+    boss.enraged = false;
+    boss.laserY = 0;
+    boss.laserHitDone = false;
+    state.shake = 12;
+    if (kind === 'goblin') {
+      boss.name = '과소비 괴물';
+      boss.hp = 12;
+      boss.maxHp = 12;
+      state.phase = 'boss1';
+      showBanner('💸 보스 1 · 과소비 괴물 출현! (12 HP)', 2500);
+    } else if (kind === 'inflation') {
+      boss.name = '인플레이션 마왕';
+      boss.hp = 16;
+      boss.maxHp = 16;
+      state.phase = 'boss2';
+      showBanner('📈 보스 2 · 인플레이션 마왕 강림! (16 HP)', 2500);
+    } else {
+      boss.name = '초고금리 황제';
+      boss.hp = 22;
+      boss.maxHp = 22;
+      state.phase = 'boss3';
+      showBanner('👑 최종 보스 · 초고금리 황제 등장! (22 HP)', 2500);
+    }
+    updateHud();
+  }
+
+  let lastTime = performance.now();
+
+  function update(dt) {
+    if (state.paused) return;
+    if (state.mode === 'start') {
+      sceneryOffset += 70 * dt;
+      pig.runCycle += dt * 8;
+      pig.blinkTimer -= dt;
+      if (pig.blinkTimer <= -0.14) pig.blinkTimer = 2.0 + Math.random() * 1.8;
+      return;
+    }
+
+    if (state.mode === 'gameover_wrap') {
+      sceneryOffset += 65 * dt;
+      state.gameoverWrapTimer -= dt;
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.life -= dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 380 * dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+      for (let i = floatTexts.length - 1; i >= 0; i--) {
+        const ft = floatTexts[i];
+        ft.life -= dt; ft.y -= 36 * dt;
+        if (ft.life <= 0) floatTexts.splice(i, 1);
+      }
+      if (state.gameoverWrapTimer <= 0) finishGame(false);
+      return;
+    }
+
+    if (state.mode === 'gameover' || state.mode === 'victory') {
+      sceneryOffset += 140 * dt;
+      pig.runCycle += dt * 11;
+      return;
+    }
+
+    if (state.mode === 'victory_finale') {
+      sceneryOffset += 210 * dt;
+      state.finaleTimer -= dt;
+      state.finaleCoinTimer -= dt;
+      if (pig.y < GROUND_Y) {
+        pig.vy += 1700 * dt;
+        pig.y = Math.min(GROUND_Y, pig.y + pig.vy * dt);
+        if (pig.y >= GROUND_Y) { pig.vy = 0; pig.jumpsUsed = 0; }
+      } else {
+        pig.runCycle += dt * 14;
+      }
+      if (state.finaleCoinTimer <= 0) {
+        state.finaleCoinTimer = 0.28;
+        const colors = ['#ffd54f', '#80e5ff', '#ff8fb5', '#80ff9d'];
+        spawnParticles(110 + Math.random() * Math.max(220, W - 220), 55 + Math.random() * 140, colors[Math.floor(Math.random() * colors.length)], 6, 0.95);
+      }
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.life -= dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 380 * dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+      for (let i = floatTexts.length - 1; i >= 0; i--) {
+        const ft = floatTexts[i];
+        ft.life -= dt; ft.y -= 42 * dt;
+        if (ft.life <= 0) floatTexts.splice(i, 1);
+      }
+      if (state.finaleTimer <= 0) finishGame(true);
+      return;
+    }
+
+    if (state.slowMoTimer > 0) state.slowMoTimer = Math.max(0, state.slowMoTimer - dt);
+    if (state.flashAlpha > 0) state.flashAlpha = Math.max(0, state.flashAlpha - dt * 1.6);
+    if (state.shieldTimer > 0) state.shieldTimer = Math.max(0, state.shieldTimer - dt);
+    if (state.shieldLockTimer > 0) {
+      const prevLock = state.shieldLockTimer;
+      state.shieldLockTimer = Math.max(0, state.shieldLockTimer - dt);
+      if ((prevLock > 0 && state.shieldLockTimer === 0) || Math.floor(prevLock * 2) !== Math.floor(state.shieldLockTimer * 2)) {
+        updateHud();
+      }
+    }
+    if (state.magnetTimer > 0) state.magnetTimer = Math.max(0, state.magnetTimer - dt);
+    if (state.feverTimer > 0) state.feverTimer = Math.max(0, state.feverTimer - dt);
+    const basePigX = W <= 640 ? Math.min(250, Math.round(W * 0.44)) : 235;
+    if (Math.abs(pig.x - basePigX) > 0.5) {
+      pig.x += (basePigX - pig.x) * Math.min(1, 7 * dt);
+    }
+
+    const timeScale = state.slowMoTimer > 0 ? 0.38 : 1.0;
+    const effDt = dt * timeScale;
+
+    state.itemSpawnTimer -= effDt;
+    if (state.itemSpawnTimer <= 0) {
+      spawnItem();
+      state.itemSpawnTimer = 5.5 + Math.random() * 2.5;
+    }
+
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 36);
+
+    const speedBoost = Math.min(230, state.distance * 0.28);
+    const currentSpeed = state.baseSpeed + speedBoost;
+    const dx = currentSpeed * effDt;
+
+    if (!boss.active) {
+      state.rawPx += dx;
+      state.distance = state.rawPx * 0.025;
+    }
+    sceneryOffset += dx * 0.72;
+
+    if (!state.boss1Spawned && state.distance >= STAGE1_END) {
+      state.boss1Spawned = true;
+      startBoss('goblin');
+    } else if (state.phase === 'stage2' && !state.boss2Spawned && state.distance >= STAGE2_END) {
+      state.boss2Spawned = true;
+      state.baseSpeed = 505;
+      startBoss('inflation');
+    } else if (state.phase === 'stage3' && !state.boss3Spawned && state.distance >= STAGE3_END) {
+      state.boss3Spawned = true;
+      state.baseSpeed = 540;
+      startBoss('rate_emperor');
+    }
+
+    if (!boss.active) {
+      state.spawnTimer -= effDt;
+      if (state.spawnTimer <= 0) {
+        spawnPattern();
+        state.spawnTimer = 0.72 + Math.random() * 0.34;
+      }
+    }
+
+    state.coinTimer -= effDt;
+    if (state.coinTimer <= 0) {
+      spawnCoinRow();
+      state.coinTimer = 0.44 + Math.random() * 0.26;
+    }
+
+    if (!boss.active) {
+      state.gateTimer -= effDt;
+      if (state.gateTimer <= 0) {
+        spawnGate(false);
+        state.gateTimer = 12.0 + Math.random() * 2.0;
+      }
+    } else {
+      if (!boss.enraged && boss.hp <= Math.ceil(boss.maxHp * 0.5)) {
+        boss.enraged = true;
+        boss.angerPulse = 1.0;
+        state.shake = 10;
+        addFloatText(boss.x, boss.y - 108, '🔥 보스 분노! 패턴 가속!', '#ff6b8b');
+      }
+
+      const enrageMul = boss.enraged ? 1.22 : 1.0;
+
+      if (boss.patternState === 'idle') {
+        boss.bobPhase += effDt * (boss.kind === 'rate_emperor' ? 7.4 : 6.2) * enrageMul;
+        const dynamicX = boss.targetX + Math.sin(boss.bobPhase * 0.72) * 85 - Math.max(0, Math.cos(boss.bobPhase * 1.15)) * 75;
+        if (boss.x > dynamicX) {
+          boss.x = Math.max(dynamicX, boss.x - 420 * effDt * enrageMul);
+        } else {
+          boss.x = Math.min(dynamicX, boss.x + 360 * effDt * enrageMul);
+        }
+        const baseMidY = Math.round(GROUND_Y * 0.46);
+        const swoopY = Math.sin(boss.bobPhase) * 68 + Math.cos(boss.bobPhase * 0.5) * 28;
+        boss.y = Math.max(86, Math.min(GROUND_Y - 56, baseMidY + swoopY));
+
+        if (boss.x <= boss.targetX + 20) {
+          boss.patternCooldown -= effDt * enrageMul;
+          if (boss.patternCooldown <= 0) {
+            const hasActiveBossPatternOnScreen = projectiles.some((pr) => !pr.fromPlayer) || gates.length > 0;
+            const pRoll = Math.random();
+            if (!hasActiveBossPatternOnScreen && pRoll < 0.24) {
+              boss.patternState = 'laser_warn';
+              boss.patternTimer = 0.58;
+              boss.laserY = GROUND_Y - 44;
+              boss.laserHitDone = false;
+              addFloatText(boss.x, boss.y - 98, '⚡ 레이저 조준! ⬇️ 슬라이드로 회피!', '#80e5ff');
+            } else if (pRoll < 0.56) {
+              boss.patternState = 'windup';
+              boss.patternTimer = 0.36;
+              boss.chargeStartY = boss.y;
+              boss.chargeTargetY = pig.y - (pig.sliding ? 24 : 42);
+              boss.chargeHitDone = false;
+              addFloatText(boss.x, boss.y - 98, '⚠️ 돌진 준비!', '#ffd54f');
+            } else if (pRoll < 0.80) {
+              boss.patternState = 'double_dash_1';
+              boss.patternTimer = 0.34;
+              boss.chargeStartY = boss.y;
+              boss.chargeTargetY = GROUND_Y - 118;
+              boss.chargeHitDone = false;
+              addFloatText(boss.x, boss.y - 98, '⚡ 2연속 공중/지상 돌진!', '#ff80ab');
+            } else if (pRoll < 0.92) {
+              boss.patternState = 'slam';
+              boss.patternTimer = 0.36;
+              boss.chargeStartY = boss.y;
+              boss.chargeTargetY = GROUND_Y - 46;
+              boss.chargeHitDone = false;
+              addFloatText(boss.x, boss.y - 98, '⚠️ 지면 강타 예고!', '#ffd54f');
+            } else {
+              boss.patternState = 'pendulum_arc';
+              boss.patternTimer = 0.38;
+              addFloatText(boss.x, boss.y - 98, '🌙 곡선 포물선 탄막!', '#fbcfe8');
+            }
+            boss.angerPulse = 1.0;
+          }
+        }
+      } else if (boss.patternState === 'laser_warn') {
+        boss.patternTimer -= effDt;
+        boss.x += (boss.targetX - boss.x) * Math.min(1, 10 * effDt);
+        boss.y += (Math.round(GROUND_Y * 0.45) - boss.y) * Math.min(1, 10 * effDt);
+        if (boss.patternTimer <= 0) {
+          boss.patternState = 'laser_fire';
+          boss.patternTimer = 0.42;
+          boss.laserHitDone = false;
+          state.shake = 10;
+          playBossHitSound();
+          spawnParticles(boss.x - 42, boss.laserY, '#80e5ff', 12, 1.2);
+        }
+      } else if (boss.patternState === 'laser_fire') {
+        boss.patternTimer -= effDt;
+        if (!boss.laserHitDone && !pig.fallingHole) {
+          const pTopCheck = pig.y - (pig.sliding ? 26 : 68);
+          const pBotCheck = pig.y - 2;
+          const beamTop = boss.laserY - 14;
+          const beamBot = boss.laserY + 14;
+          if (pig.x + 22 > 0 && pig.x - 22 < boss.x && pBotCheck > beamTop && pTopCheck < beamBot) {
+            boss.laserHitDone = true;
+            damagePig(`${boss.name} 레이저! (-1 ♥)`);
+          }
+        }
+        if (boss.patternTimer <= 0) {
+          boss.patternState = 'recover';
+          boss.patternTimer = 0.22;
+        }
+      } else if (boss.patternState === 'windup') {
+        boss.patternTimer -= effDt;
+        boss.chargeTargetY = pig.y - (pig.sliding ? 24 : 42);
+        boss.x = Math.min(W - 90, boss.x + 80 * effDt);
+        boss.y += (boss.chargeTargetY - boss.y) * Math.min(1, 14 * effDt);
+        if (boss.patternTimer <= 0) {
+          boss.patternState = 'charge';
+          boss.chargeSpeed = (boss.kind === 'rate_emperor' ? 1520 : (boss.kind === 'inflation' ? 1380 : 1260)) * enrageMul;
+          boss.chargeHitDone = false;
+          state.shake = 9;
+          playBossHitSound();
+          spawnParticles(boss.x + 30, boss.y, '#ff9e40', 12, 1.2);
+        }
+      } else if (boss.patternState === 'charge') {
+        boss.x -= boss.chargeSpeed * effDt;
+        boss.y += (boss.chargeTargetY - boss.y) * Math.min(1, 16 * effDt);
+
+        if (!boss.chargeHitDone && !pig.fallingHole) {
+          const pCenterY = pig.y - (pig.sliding ? 15 : 36);
+          if (Math.abs(boss.x - pig.x) < 76 && Math.abs(boss.y - pCenterY) < 56) {
+            boss.chargeHitDone = true;
+            damagePig(`${boss.name} 돌진! (-1 ♥)`);
+          }
+        }
+
+        if (boss.x <= Math.max(125, pig.x - 45)) {
+          boss.patternState = 'recover';
+          boss.patternTimer = 0.22;
+        }
+      } else if (boss.patternState === 'recover') {
+        boss.patternTimer -= effDt;
+        boss.x += (boss.targetX - boss.x) * Math.min(1, 13 * effDt);
+        boss.y += (Math.round(GROUND_Y * 0.48) - boss.y) * Math.min(1, 13 * effDt);
+        if (boss.patternTimer <= 0 && Math.abs(boss.x - boss.targetX) < 18) {
+          boss.x = boss.targetX;
+          boss.patternState = 'idle';
+          boss.patternCooldown = (boss.kind === 'rate_emperor' ? 1.85 : 2.2) / enrageMul;
+        }
+      } else if (boss.patternState === 'slam') {
+        boss.patternTimer -= effDt;
+        if (boss.patternTimer > 0.16) {
+          boss.y = Math.max(105, boss.y - 340 * effDt);
+        } else {
+          boss.y = Math.min(GROUND_Y - 46, boss.y + 1320 * effDt);
+          if (boss.y >= GROUND_Y - 46 && !boss.chargeHitDone) {
+            boss.chargeHitDone = true;
+            state.shake = 14;
+            playHitSound();
+            spawnParticles(boss.x, GROUND_Y - 8, '#ff7043', 14, 1.2);
+            pushBossProjectile({
+              x: boss.x - 42,
+              y: GROUND_Y - 36,
+              r: 25,
+              vx: -(state.baseSpeed * 1.25 + 140),
+              vy: 0,
+              fromPlayer: false
+            });
+            if (!pig.fallingHole && Math.abs(boss.x - pig.x) < 95 && pig.y >= GROUND_Y - 12) {
+              damagePig(`${boss.name} 지면 강타! (-1 ♥)`);
+            }
+            boss.patternState = 'recover';
+            boss.patternTimer = 0.26;
+          }
+        }
+      } else if (boss.patternState === 'double_dash_1') {
+        boss.patternTimer -= effDt;
+        boss.x = Math.min(W - 90, boss.x + 65 * effDt);
+        boss.y += (boss.chargeTargetY - boss.y) * Math.min(1, 13 * effDt);
+        if (boss.patternTimer <= 0) {
+          boss.patternState = 'double_dash_1_go';
+          boss.chargeSpeed = 1320 * enrageMul;
+          boss.chargeHitDone = false;
+        }
+      } else if (boss.patternState === 'double_dash_1_go') {
+        boss.x -= boss.chargeSpeed * effDt;
+        if (!boss.chargeHitDone && !pig.fallingHole) {
+          const pCenterY = pig.y - (pig.sliding ? 15 : 36);
+          if (Math.abs(boss.x - pig.x) < 76 && Math.abs(boss.y - pCenterY) < 56) {
+            boss.chargeHitDone = true;
+            damagePig(`${boss.name} 1차 돌진! (-1 ♥)`);
+          }
+        }
+        if (boss.x <= Math.max(135, pig.x - 35)) {
+          boss.patternState = 'double_dash_2';
+          boss.patternTimer = 0.22;
+          boss.chargeTargetY = GROUND_Y - 26;
+          boss.chargeHitDone = false;
+        }
+      } else if (boss.patternState === 'double_dash_2') {
+        boss.patternTimer -= effDt;
+        boss.x = Math.min(W - 85, boss.x + 190 * effDt);
+        boss.y += (boss.chargeTargetY - boss.y) * Math.min(1, 16 * effDt);
+        if (boss.patternTimer <= 0) {
+          boss.patternState = 'double_dash_2_go';
+          boss.chargeSpeed = 1420 * enrageMul;
+          boss.chargeHitDone = false;
+        }
+      } else if (boss.patternState === 'double_dash_2_go') {
+        boss.x -= boss.chargeSpeed * effDt;
+        if (!boss.chargeHitDone && !pig.fallingHole) {
+          const pCenterY = pig.y - (pig.sliding ? 15 : 36);
+          if (Math.abs(boss.x - pig.x) < 76 && Math.abs(boss.y - pCenterY) < 56) {
+            boss.chargeHitDone = true;
+            damagePig(`${boss.name} 2차 돌진! (-1 ♥)`);
+          }
+        }
+        if (boss.x <= Math.max(125, pig.x - 45)) {
+          boss.patternState = 'recover';
+          boss.patternTimer = 0.22;
+        }
+
+      } else if (boss.patternState === 'pendulum_arc') {
+        boss.patternTimer -= effDt;
+        boss.x += (boss.targetX - boss.x) * Math.min(1, 7 * effDt);
+        if (boss.patternTimer <= 0) {
+          pushBossProjectile({
+            x: boss.x - 42,
+            y: boss.y - 10,
+            r: 24,
+            vx: -(state.baseSpeed * 1.15 + 130),
+            vy: -260,
+            gravity: 620,
+            fromPlayer: false
+          });
+          boss.patternState = 'recover';
+          boss.patternTimer = 0.45;
+        }
+      }
+
+      if (!pig.fallingHole && pig.vy > 0 && Math.abs(pig.x - boss.x) < 76 && pig.y >= boss.y - 72 && pig.y <= boss.y - 12 && pig.invulnTimer <= 0) {
+        boss.hp -= 1;
+        pig.vy = -560;
+        pig.jumpsUsed = 1;
+        pig.invulnTimer = 0.65;
+        state.shake = 10;
+        spawnParticles(boss.x, boss.y - 30, '#ffd54f', 12, 1.0);
+        addFloatText(boss.x, boss.y - 65, '🐷 밟기 공격! -1 HP', '#ffd54f');
+        updateHud();
+        if (boss.hp <= 0) {
+          triggerBossExplosion(boss.x, boss.y, boss.kind);
+          state.bossDefeated += 1;
+          state.money += 800;
+          boss.active = false;
+          boss.patternState = 'idle';
+          for (let k = projectiles.length - 1; k >= 0; k--) {
+            if (!projectiles[k].fromPlayer) projectiles.splice(k, 1);
+          }
+          if (boss.kind === 'goblin') {
+            state.phase = 'stage2';
+            state.rawPx = Math.max(state.rawPx, STAGE1_END / 0.025);
+            state.distance = Math.max(state.distance, STAGE1_END);
+            state.baseSpeed = 495;
+            updateHud();
+            showBanner('🎉 과소비 괴물 격파! 2단계 · 네온 금융가 진입!', 2600);
+          } else if (boss.kind === 'inflation') {
+            state.phase = 'stage3';
+            state.rawPx = Math.max(state.rawPx, STAGE2_END / 0.025);
+            state.distance = Math.max(state.distance, STAGE2_END);
+            state.baseSpeed = 530;
+            updateHud();
+            showBanner('🎉 인플레이션 마왕 격파! 3단계 · 금리 폭풍 성채 진입!', 2600);
+          } else {
+            startVictoryFinale();
+            return;
+          }
+        }
+      }
+
+      if (boss.angerPulse > 0) boss.angerPulse = Math.max(0, boss.angerPulse - effDt * 2.2);
+
+      boss.attackTimer -= effDt * enrageMul;
+      if (boss.attackTimer <= 0 && boss.patternState === 'idle' && boss.patternCooldown > 0.65 && boss.x <= boss.targetX + 40) {
+        spawnBossAttack();
+        boss.attackTimer = boss.kind === 'rate_emperor' ? 0.64 + Math.random() * 0.22 : (boss.kind === 'inflation' ? 0.72 + Math.random() * 0.25 : 0.88 + Math.random() * 0.28);
+      }
+
+      boss.gateCooldown -= effDt;
+      if (boss.gateCooldown <= 0 && boss.patternState === 'idle' && boss.x <= boss.targetX + 40) {
+        spawnGate(true);
+        boss.gateCooldown = 10.0;
+      }
+    }
+
+    pig.blinkTimer -= dt;
+    if (pig.blinkTimer <= -0.14) pig.blinkTimer = 2.0 + Math.random() * 1.8;
+
+    if (pig.invulnTimer > 0) pig.invulnTimer = Math.max(0, pig.invulnTimer - dt);
+    if (pig.slideHolding) {
+      if (!pig.fallingHole && pig.y >= GROUND_Y - 2) {
+        pig.sliding = true;
+        pig.slideTimer = Math.max(pig.slideTimer, 0.25);
+      }
+    } else if (pig.sliding) {
+      pig.slideTimer -= effDt;
+      if (pig.slideTimer <= 0) pig.sliding = false;
+    }
+
+    if (pig.fallingHole) {
+      pig.holeFallTimer -= dt;
+      pig.y += 420 * dt;
+      if (pig.holeFallTimer <= 0) {
+        pig.fallingHole = false;
+        pig.y = GROUND_Y;
+        pig.vy = 0;
+        pig.jumpsUsed = 0;
+        pig.sliding = false;
+        damagePig('구멍 낙하 (-1 ♥)');
+      }
+    } else {
+      pig.vy += 1920 * effDt;
+      pig.y += pig.vy * effDt;
+
+      let overHole = null;
+      for (const h of holes) {
+        if (pig.x > h.x + 12 && pig.x < h.x + h.w - 12) { overHole = h; break; }
+      }
+
+      if (pig.y >= GROUND_Y) {
+        if (overHole) {
+          pig.fallingHole = true;
+          pig.holeFallTimer = 0.42;
+          pig.vy = 160;
+        } else {
+          pig.y = GROUND_Y;
+          pig.vy = 0;
+          pig.jumpsUsed = 0;
+          if (pig.slideHolding) {
+            pig.sliding = true;
+            pig.slideTimer = Math.max(pig.slideTimer, 0.25);
+          }
+        }
+      }
+    }
+
+    const onGround = pig.y >= GROUND_Y - 1;
+    if (onGround && !pig.sliding && !pig.fallingHole) {
+      pig.runCycle += effDt * (currentSpeed * 0.032);
+    }
+
+    const pW = pig.sliding ? 56 : 46;
+    const pH = pig.sliding ? 30 : 72;
+    const pLeft = pig.x - pW * 0.5;
+    const pRight = pig.x + pW * 0.5;
+    const pBottom = pig.y - 1;
+    const pTop = pBottom - pH;
+
+    for (let i = holes.length - 1; i >= 0; i--) {
+      holes[i].x -= dx;
+      if (holes[i].x + holes[i].w < -80) holes.splice(i, 1);
+    }
+
+    for (let i = obstacles.length - 1; i >= 0; i--) {
+      const ob = obstacles[i];
+      ob.x -= dx;
+      if (ob.kind === 'saw_roller') {
+        ob.angle = (ob.angle || 0) + dx * 0.085;
+      }
+      if (!pig.fallingHole) {
+        if (ob.kind === 'ground_spike' || ob.kind === 'double_jump_spike' || ob.kind === 'saw_roller') {
+          if (pRight > ob.x + 4 && pLeft < ob.x + ob.w - 4 && pBottom > GROUND_Y - ob.h + 4 && pTop < GROUND_Y) {
+            damagePig(`${ob.label ? ob.label + ' ' : ''}(-1 ♥)`);
+          }
+        } else if (ob.kind === 'ceiling_slide') {
+          if (pRight > ob.x + 4 && pLeft < ob.x + ob.w - 4 && pBottom > ob.topY && pTop < ob.bottomY - 2) {
+            damagePig(`${ob.label} (-1 ♥)`);
+          }
+        }
+      }
+      if (ob.x + ob.w < -140) obstacles.splice(i, 1);
+    }
+
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i];
+      it.x -= dx;
+      it.phase += effDt * 4.5;
+      const iy = it.y + Math.sin(it.phase) * 6;
+      const icx = Math.max(pLeft, Math.min(it.x, pRight));
+      const icy = Math.max(pTop, Math.min(iy, pBottom));
+      if ((it.x - icx) ** 2 + (iy - icy) ** 2 <= (it.r + 6) ** 2) {
+        if (it.kind === 'magnet') {
+          state.magnetTimer = 5.0;
+          playCoinSound(true);
+          spawnParticles(it.x, iy, '#4fc3f7', 12, 1.0);
+          addFloatText(it.x, iy - 22, '🧲 코인 자석 5초!', '#80e5ff');
+        } else if (it.kind === 'fever') {
+          state.feverTimer = 5.0;
+          playGateSound(true);
+          spawnParticles(it.x, iy, '#ff8a65', 12, 1.0);
+          addFloatText(it.x, iy - 22, '🔥 코인 2배 피버 5초!', '#ffab91');
+        } else if (it.kind === 'heart') {
+          if (state.hp < state.maxHp) {
+            state.hp += 1;
+            playGateSound(true);
+            spawnParticles(it.x, iy, '#ff7ea0', 12, 1.0);
+            addFloatText(it.x, iy - 22, '💖 체력 +1 회복!', '#ff8fb5');
+          } else {
+            state.money += 250;
+            playCoinSound(true);
+            spawnParticles(it.x, iy, '#ffd54f', 10, 0.9);
+            addFloatText(it.x, iy - 22, '💖 만땅 보너스 +250원!', '#ffe066');
+          }
+        }
+        items.splice(i, 1);
+        updateHud();
+        continue;
+      }
+      if (it.x < -70) items.splice(i, 1);
+    }
+
+    for (let i = coins.length - 1; i >= 0; i--) {
+      const c = coins[i];
+      c.x -= dx;
+      c.phase += effDt * 5;
+      let cy = c.y + Math.sin(c.phase) * 5;
+      if (state.magnetTimer > 0) {
+        const pullDx = pig.x - c.x;
+        const pullDy = (pig.y - 28) - cy;
+        const dist = Math.hypot(pullDx, pullDy);
+        if (dist < 340 && dist > 1) {
+          c.x += (pullDx / dist) * 520 * effDt;
+          c.y += (pullDy / dist) * 520 * effDt;
+          cy = c.y + Math.sin(c.phase) * 5;
+        }
+      }
+      const cx = Math.max(pLeft, Math.min(c.x, pRight));
+      const ccy = Math.max(pTop, Math.min(cy, pBottom));
+      if ((c.x - cx) ** 2 + (cy - ccy) ** 2 <= (c.r + 4) ** 2) {
+        const mult = state.feverTimer > 0 ? 2 : 1;
+        const earned = c.val * mult;
+        if (c.goldAtk) {
+          if (boss.active) {
+            fireGuidedCounterCoin();
+          }
+          state.money += earned;
+          addPiggyGauge(earned);
+          registerCombo(c.x, cy, 35);
+          playCoinSound(true);
+          spawnParticles(c.x, cy, '#ff9800', 9, 0.85);
+          addFloatText(c.x, cy - 16, `+${earned}원`, '#ffe066');
+        } else {
+          state.money += earned;
+          addPiggyGauge(earned);
+          registerCombo(c.x, cy, 35);
+          playCoinSound(mult > 1);
+          spawnParticles(c.x, cy, mult > 1 ? '#ff8a65' : '#ffd54f', 7, 0.7);
+          addFloatText(c.x, cy - 16, mult > 1 ? `+${earned}원 (2X!)` : `+${earned}원`, '#ffe066');
+        }
+        coins.splice(i, 1);
+        updateHud();
+        continue;
+      }
+      if (c.x < -60) coins.splice(i, 1);
+    }
+
+    for (let i = gates.length - 1; i >= 0; i--) {
+      const g = gates[i];
+      g.x -= dx;
+      clearObstaclesNearGate(g.x, g.w);
+      if (!g.slowTriggered && g.x < pig.x + 340 && g.x > pig.x - 20) {
+        g.slowTriggered = true;
+        state.slowMoTimer = Math.max(state.slowMoTimer, 1.15);
+        state.flashColor = 'rgba(128, 229, 255, 0.14)';
+        state.flashAlpha = 0.45;
+      }
+      if (!g.resolved && pig.x >= g.x + g.w * 0.5) {
+        g.resolved = true;
+        const pickedTop = !pig.sliding && (pig.y < GROUND_Y - 16 || (pTop + pBottom) * 0.5 < g.splitY);
+        const reward = pickedTop ? g.topReward : g.botReward;
+        const good = pickedTop ? g.topGood : g.botGood;
+        const gold = pickedTop ? g.topGold : g.botGold;
+        if (gold && boss.active) fireGuidedCounterCoin();
+        state.money = Math.max(0, state.money + reward);
+        if (good) { registerCombo(pig.x, pig.y - 35, 60); addPiggyGauge(Math.max(150, reward)); }
+        else breakCombo();
+        playGateSound(good);
+        spawnParticles(pig.x, pig.y - 35, good ? '#80ff9d' : '#ff7b9c', 12, 0.9);
+        addFloatText(pig.x, pig.y - 84, reward >= 0 ? `+${reward}원` : `${reward}원`, good ? '#80ff9d' : '#ff7b9c');
+        updateHud();
+      }
+      if (g.x + g.w < -280) gates.splice(i, 1);
+    }
+
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const pr = projectiles[i];
+      if (pr.guided && boss.active) {
+        const toX = boss.x - pr.x;
+        const toY = boss.y - pr.y;
+        const dist = Math.hypot(toX, toY) || 1;
+        const turnSpeed = 2400 * effDt;
+        const desiredVx = (toX / dist) * 780;
+        const desiredVy = (toY / dist) * 780;
+        pr.vx += Math.max(-turnSpeed, Math.min(turnSpeed, desiredVx - pr.vx));
+        pr.vy += Math.max(-turnSpeed, Math.min(turnSpeed, desiredVy - pr.vy));
+        pr.x += pr.vx * effDt;
+        pr.y += pr.vy * effDt;
+      } else if (pr.wave && !pr.fromPlayer) {
+        pr.age = (pr.age || 0) + effDt;
+        pr.x += pr.vx * effDt;
+        pr.y = Math.min(GROUND_Y - 18, Math.max(85, pr.y + Math.sin(pr.age * 9) * 260 * effDt));
+      } else {
+        if (pr.dropHazard) {
+          if (pr.y < GROUND_Y - pr.r) {
+            pr.vy = (pr.vy || 0) + (pr.gravity || 340) * effDt;
+            pr.x += pr.vx * effDt;
+            pr.y += pr.vy * effDt;
+            if (pr.y >= GROUND_Y - pr.r) {
+              pr.y = GROUND_Y - pr.r;
+              pr.vy = 0;
+              pr.vx = -dx / Math.max(0.001, effDt);
+              spawnParticles(pr.x, GROUND_Y - 6, '#ff7043', 8, 0.8);
+            }
+          } else {
+            pr.y = GROUND_Y - pr.r;
+            pr.vy = 0;
+            pr.x -= dx;
+            pr.groundedTimer = (pr.groundedTimer ?? 2.3) - effDt;
+            if (pr.groundedTimer <= 0) {
+              spawnParticles(pr.x, GROUND_Y - 8, '#ff8a65', 6, 0.65);
+              projectiles.splice(i, 1);
+              continue;
+            }
+          }
+        } else {
+          if (pr.gravity) pr.vy = (pr.vy || 0) + pr.gravity * effDt;
+          pr.x += pr.vx * effDt;
+          pr.y += (pr.vy || 0) * effDt;
+          if (pr.gravity && pr.y > GROUND_Y - pr.r) {
+            pr.y = GROUND_Y - pr.r;
+            pr.vy = -Math.abs(pr.vy) * 0.45;
+          }
+        }
+      }
+
+      if (!pr.fromPlayer) {
+        const cx = Math.max(pLeft, Math.min(pr.x, pRight));
+        const cy = Math.max(pTop, Math.min(pr.y, pBottom));
+        if ((pr.x - cx) ** 2 + (pr.y - cy) ** 2 <= (pr.r + 3) ** 2) {
+          damagePig('보스 공격 (-1 ♥)');
+          projectiles.splice(i, 1);
+          continue;
+        }
+        if (pr.x < -50) projectiles.splice(i, 1);
+      } else {
+        if (boss.active && Math.abs(pr.x - boss.x) < 118 && Math.abs(pr.y - boss.y) < 118) {
+          boss.hp -= pr.damage;
+          state.shake = 12;
+          state.money += 120;
+          spawnParticles(boss.x - 20, boss.y, '#ff9e40', 14, 1.2);
+          addFloatText(boss.x - 20, boss.y - 60, `💥 -${pr.damage} HP (+120원)`, '#ffd54f');
+          projectiles.splice(i, 1);
+          updateHud();
+
+          if (boss.hp <= 0) {
+            triggerBossExplosion(boss.x, boss.y, boss.kind);
+            state.bossDefeated += 1;
+            state.money += 800;
+            boss.active = false;
+            for (let k = projectiles.length - 1; k >= 0; k--) {
+              if (!projectiles[k].fromPlayer) projectiles.splice(k, 1);
+            }
+            if (boss.kind === 'goblin') {
+              state.phase = 'stage2';
+              state.rawPx = Math.max(state.rawPx, STAGE1_END / 0.025);
+              state.distance = Math.max(state.distance, STAGE1_END);
+              state.baseSpeed = 495;
+              updateHud();
+              showBanner('🎉 과소비 괴물 격파! 2단계 · 네온 금융가 진입!', 2600);
+            } else if (boss.kind === 'inflation') {
+              state.phase = 'stage3';
+              state.rawPx = Math.max(state.rawPx, STAGE2_END / 0.025);
+              state.distance = Math.max(state.distance, STAGE2_END);
+              state.baseSpeed = 530;
+              updateHud();
+              showBanner('🎉 인플레이션 마왕 격파! 3단계 · 금리 폭풍 성채 진입!', 2600);
+            } else {
+              startVictoryFinale();
+              return;
+            }
+            break;
+          }
+          continue;
+        }
+        if (pr.x > W + 80 || pr.x < -80) projectiles.splice(i, 1);
+      }
+    }
+
+    for (let i = shockwaves.length - 1; i >= 0; i--) {
+      const sw = shockwaves[i];
+      sw.life -= dt;
+      const prog = 1 - Math.max(0, sw.life / sw.maxLife);
+      sw.r += (sw.maxR - sw.r) * Math.min(1, 11 * dt);
+      if (sw.life <= 0) shockwaves.splice(i, 1);
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.life -= dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 420 * dt;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+
+    for (let i = floatTexts.length - 1; i >= 0; i--) {
+      const ft = floatTexts[i];
+      ft.life -= dt; ft.y -= 42 * dt;
+      if (ft.life <= 0) floatTexts.splice(i, 1);
+    }
+
+    if (!boss.active) updateHud();
+  }
+
+  function drawBackground() {
+    const isStage3Theme = state.phase === 'stage3' || state.phase === 'boss3';
+    const isNeon = state.phase === 'stage2' || state.phase === 'boss2';
+    const grad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+    if (isStage3Theme) {
+      grad.addColorStop(0, '#140926'); grad.addColorStop(0.55, '#3b1148'); grad.addColorStop(1, '#7a1c4b');
+    } else if (!isNeon) {
+      grad.addColorStop(0, '#74ccf4'); grad.addColorStop(0.65, '#bceaff'); grad.addColorStop(1, '#e8f8ff');
+    } else {
+      grad.addColorStop(0, '#171936'); grad.addColorStop(0.55, '#2e2359'); grad.addColorStop(1, '#58337a');
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, GROUND_Y);
+
+    if (boss.active) {
+      ctx.fillStyle = boss.kind === 'rate_emperor' ? 'rgba(255, 213, 79, 0.14)' : (boss.kind === 'goblin' ? 'rgba(255, 61, 0, 0.12)' : 'rgba(255, 23, 68, 0.15)');
+      ctx.fillRect(0, 0, W, GROUND_Y);
+    }
+
+    if (!isNeon && !isStage3Theme) {
+      ctx.fillStyle = 'rgba(255, 243, 176, 0.85)';
+      ctx.beginPath();
+      ctx.arc(Math.max(120, W - 150), 96, 44, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      for (let i = 0; i < 4; i++) {
+        const cx = ((i * 280 - sceneryOffset * 0.25) % (W + 220) + (W + 220)) % (W + 220) - 110;
+        const cy = 75 + (i % 2) * 36;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+        ctx.arc(cx + 22, cy - 6, 28, 0, Math.PI * 2);
+        ctx.arc(cx + 46, cy, 22, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = '#8bd47e';
+      const hillCount = Math.ceil(W / 260) + 2;
+      for (let i = -1; i < hillCount; i++) {
+        const hx = i * 260 - ((sceneryOffset * 0.4) % 260);
+        ctx.beginPath();
+        ctx.arc(hx + 130, GROUND_Y, 155, Math.PI, 0);
+        ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = isStage3Theme ? '#ffd54f' : '#fff59d';
+      for (let i = 0; i < 18; i++) {
+        ctx.fillRect(((i * 117 + 31) % Math.max(1, W)), 32 + ((i * 53) % 140), 2.5, 2.5);
+      }
+      const bCount = Math.ceil(W / 130) + 2;
+      for (let i = 0; i < bCount; i++) {
+        const bw = 92;
+        const bh = 135 + ((i * 47) % 120);
+        const bx = ((i * 130 - sceneryOffset * 0.35) % (W + 260) + (W + 260)) % (W + 260) - 130;
+        const by = GROUND_Y - bh;
+        ctx.fillStyle = isStage3Theme ? '#261038' : '#222147';
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeStyle = isStage3Theme ? '#ffd54f' : (i % 2 === 0 ? '#5ce1e6' : '#ff7eb3');
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bx + 1, by + 1, bw - 2, bh - 2);
+        ctx.fillStyle = isStage3Theme ? 'rgba(255, 213, 79, 0.55)' : (i % 2 === 0 ? 'rgba(128, 229, 255, 0.65)' : 'rgba(255, 213, 79, 0.65)');
+        for (let wy = by + 16; wy < GROUND_Y - 24; wy += 24) {
+          for (let wx = bx + 14; wx < bx + bw - 20; wx += 22) {
+            if (((wx + wy + i) % 3) !== 0) ctx.fillRect(wx, wy, 10, 12);
+          }
+        }
+      }
+    }
+
+    const groundGrad = ctx.createLinearGradient(0, GROUND_Y, 0, H);
+    if (isStage3Theme) {
+      groundGrad.addColorStop(0, '#4a1c40'); groundGrad.addColorStop(0.18, '#2d1029'); groundGrad.addColorStop(1, '#140614');
+    } else if (!isNeon) {
+      groundGrad.addColorStop(0, '#57b846'); groundGrad.addColorStop(0.18, '#3f9632'); groundGrad.addColorStop(0.2, '#8d5b3c'); groundGrad.addColorStop(1, '#5e3a24');
+    } else {
+      groundGrad.addColorStop(0, '#363b5e'); groundGrad.addColorStop(0.18, '#252945'); groundGrad.addColorStop(1, '#151729');
+    }
+
+    const sortedHoles = [...holes].sort((a, b) => a.x - b.x);
+    let cursorX = 0;
+    for (const h of sortedHoles) {
+      const hStart = Math.max(0, h.x);
+      const hEnd = Math.min(W, h.x + h.w);
+      if (hStart > cursorX) {
+        ctx.fillStyle = groundGrad;
+        ctx.fillRect(cursorX, GROUND_Y, hStart - cursorX, H - GROUND_Y);
+      }
+      if (hEnd > hStart) {
+        const holeGrad = ctx.createLinearGradient(0, GROUND_Y, 0, H);
+        holeGrad.addColorStop(0, '#090b12'); holeGrad.addColorStop(1, '#020205');
+        ctx.fillStyle = holeGrad;
+        ctx.fillRect(hStart, GROUND_Y + 4, hEnd - hStart, H - GROUND_Y);
+      }
+      cursorX = Math.max(cursorX, hEnd);
+    }
+    if (cursorX < W) {
+      ctx.fillStyle = groundGrad;
+      ctx.fillRect(cursorX, GROUND_Y, W - cursorX, H - GROUND_Y);
+    }
+
+    ctx.strokeStyle = isStage3Theme ? '#ffd54f' : (!isNeon ? '#2b6e22' : '#6be4ff');
+    ctx.lineWidth = 4;
+    cursorX = 0;
+    for (const h of sortedHoles) {
+      const hStart = Math.max(0, h.x);
+      const hEnd = Math.min(W, h.x + h.w);
+      if (hStart > cursorX) {
+        ctx.beginPath(); ctx.moveTo(cursorX, GROUND_Y); ctx.lineTo(hStart, GROUND_Y); ctx.stroke();
+      }
+      cursorX = Math.max(cursorX, hEnd);
+    }
+    if (cursorX < W) {
+      ctx.beginPath(); ctx.moveTo(cursorX, GROUND_Y); ctx.lineTo(W, GROUND_Y); ctx.stroke();
+    }
+  }
+
+  function drawObstacleBadge(cx, cy, text, bg, border, fontSize = 14.5, boxHeight = 28, padX = 20) {
+    ctx.save();
+    ctx.font = `900 ${fontSize}px "Apple SD Gothic Neo", sans-serif`;
+    const tw = Math.max(82, ctx.measureText(text).width + padX);
+    const bh = boxHeight;
+    drawRoundRect(ctx, cx - tw * 0.5, cy - bh * 0.5, tw, bh, 11);
+    ctx.fillStyle = bg; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = border; ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, cx, cy + 0.5);
+    ctx.restore();
+  }
+
+  function drawObstacles() {
+    for (const ob of obstacles) {
+      if (ob.kind === 'ground_spike') {
+        const spikeW = ob.w / ob.spikes;
+        for (let i = 0; i < ob.spikes; i++) {
+          const sx = ob.x + i * spikeW;
+          ctx.fillStyle = '#e53935'; ctx.strokeStyle = '#3b0707'; ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(sx + 2, GROUND_Y); ctx.lineTo(sx + spikeW * 0.5, GROUND_Y - ob.h); ctx.lineTo(sx + spikeW - 2, GROUND_Y);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+        drawObstacleBadge(ob.x + ob.w * 0.5, GROUND_Y - ob.h - 16, ob.label, 'rgba(183, 28, 28, 0.94)', '#ffeb3b');
+      } else if (ob.kind === 'saw_roller') {
+        const cx = ob.x + ob.w * 0.5;
+        const cy = GROUND_Y - ob.h * 0.5;
+        const rad = ob.h * 0.48;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(ob.angle || 0);
+        ctx.fillStyle = '#546e7a';
+        ctx.strokeStyle = '#263238';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        const teeth = 8;
+        for (let t = 0; t < teeth * 2; t++) {
+          const a = (Math.PI * t) / teeth;
+          const r = t % 2 === 0 ? rad + 5 : rad - 4;
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          if (t === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ff5252';
+        ctx.beginPath(); ctx.arc(0, 0, rad * 0.42, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        drawObstacleBadge(cx, GROUND_Y - ob.h - 18, ob.label || '고금리 톱니', 'rgba(38, 50, 56, 0.95)', '#ff8a80');
+      } else if (ob.kind === 'double_jump_spike') {
+        const bx = ob.x + ob.w * 0.5;
+        ctx.fillStyle = '#e65100'; ctx.strokeStyle = '#3e1400'; ctx.lineWidth = 3;
+        drawRoundRect(ctx, ob.x + 4, GROUND_Y - ob.h + 18, ob.w - 8, ob.h - 18, 8);
+        ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#ff9100';
+        ctx.beginPath();
+        ctx.moveTo(ob.x, GROUND_Y - ob.h + 22);
+        ctx.lineTo(bx, GROUND_Y - ob.h);
+        ctx.lineTo(ob.x + ob.w, GROUND_Y - ob.h + 22);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#ffe082';
+        ctx.font = '900 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('₩', bx, GROUND_Y - ob.h * 0.42);
+      } else if (ob.kind === 'ceiling_slide') {
+        const barGrad = ctx.createLinearGradient(0, 0, 0, ob.bottomY);
+        barGrad.addColorStop(0, 'rgba(136, 14, 79, 0.88)'); barGrad.addColorStop(1, 'rgba(216, 27, 96, 0.96)');
+        ctx.fillStyle = barGrad; ctx.fillRect(ob.x, ob.topY, ob.w, ob.bottomY - 10);
+
+        const teeth = 3;
+        const tw = ob.w / teeth;
+        ctx.fillStyle = '#ff1744'; ctx.strokeStyle = '#38000c'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(ob.x, ob.bottomY - 12);
+        for (let i = 0; i < teeth; i++) {
+          const tx = ob.x + i * tw;
+          ctx.lineTo(tx + tw * 0.5, ob.bottomY); ctx.lineTo(tx + tw, ob.bottomY - 12);
+        }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        drawObstacleBadge(ob.x + ob.w * 0.5, ob.bottomY - 30, ob.label, 'rgba(136, 14, 79, 0.95)', '#ffd54f');
+      }
+    }
+  }
+
+  function drawItems() {
+    for (const it of items) {
+      const iy = it.y + Math.sin(it.phase) * 6;
+      ctx.save(); ctx.translate(it.x, iy);
+      let fill = '#4fc3f7', stroke = '#01579b', icon = '🧲';
+      if (it.kind === 'fever') { fill = '#ff7043'; stroke = '#bf360c'; icon = '🔥'; }
+      else if (it.kind === 'heart') { fill = '#ff7ea0'; stroke = '#880e4f'; icon = '💖'; }
+      ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(0, 0, it.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(icon, 0, 1); ctx.restore();
+    }
+  }
+
+  function drawCoins() {
+    for (const c of coins) {
+      const cy = c.y + Math.sin(c.phase) * 5;
+      ctx.save(); ctx.translate(c.x, cy);
+      ctx.fillStyle = c.goldAtk ? '#ff9800' : '#ffd54f';
+      ctx.strokeStyle = c.goldAtk ? '#fff59d' : '#8d6e00';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, c.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = c.goldAtk ? '#fff' : '#8d6e00';
+      ctx.font = `900 ${c.goldAtk ? 15 : 13}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(c.goldAtk ? '⚡' : '₩', 0, 1); ctx.restore();
+    }
+  }
+
+  function drawGates() {
+    for (const g of gates) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(128, 229, 255, 0.14)'; ctx.fillRect(g.x, 0, g.w, g.splitY);
+      ctx.fillStyle = 'rgba(255, 158, 196, 0.14)'; ctx.fillRect(g.x, g.splitY, g.w, GROUND_Y - g.splitY);
+      drawRoundRect(ctx, g.x, 64, g.w, GROUND_Y - 64, 18);
+      ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 3.5; ctx.stroke();
+      ctx.save(); ctx.setLineDash([8, 6]); ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(g.x + 12, g.splitY); ctx.lineTo(g.x + g.w - 12, g.splitY); ctx.stroke();
+      ctx.restore();
+      const lx = g.x + g.w * 0.5;
+      const topMidY = (64 + g.splitY) * 0.5;
+      const botMidY = (g.splitY + GROUND_Y) * 0.5;
+      drawObstacleBadge(lx, topMidY, g.topLabel, 'rgba(2, 119, 189, 0.95)', '#80e5ff', 18, 34, 28);
+      drawObstacleBadge(lx, botMidY, g.botLabel, 'rgba(173, 20, 87, 0.95)', '#ff9ec4', 18, 34, 28);
+      ctx.restore();
+    }
+  }
+
+  function drawBoss() {
+    if (!boss.active) return;
+
+    if (boss.patternState === 'laser_warn') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(128, 229, 255, 0.85)';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([10, 8]);
+      ctx.beginPath();
+      ctx.moveTo(0, boss.laserY);
+      ctx.lineTo(boss.x - 42, boss.laserY);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(128, 229, 255, 0.16)';
+      ctx.fillRect(0, boss.laserY - 14, boss.x - 42, 28);
+      ctx.restore();
+    } else if (boss.patternState === 'laser_fire') {
+      ctx.save();
+      const beamGrad = ctx.createLinearGradient(0, boss.laserY - 16, 0, boss.laserY + 16);
+      beamGrad.addColorStop(0, 'rgba(0, 229, 255, 0.15)');
+      beamGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.96)');
+      beamGrad.addColorStop(1, 'rgba(0, 229, 255, 0.15)');
+      ctx.fillStyle = beamGrad;
+      ctx.fillRect(0, boss.laserY - 14, boss.x - 42, 28);
+      ctx.strokeStyle = '#ff5252';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(0, boss.laserY - 14); ctx.lineTo(boss.x - 42, boss.laserY - 14);
+      ctx.moveTo(0, boss.laserY + 14); ctx.lineTo(boss.x - 42, boss.laserY + 14);
+      ctx.stroke();
+      ctx.restore();
+    } else if (boss.patternState === 'windup') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 82, 82, 0.75)';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([12, 8]);
+      ctx.beginPath();
+      ctx.moveTo(boss.x - 45, boss.chargeTargetY);
+      ctx.lineTo(Math.max(100, pig.x - 50), boss.chargeTargetY);
+      ctx.stroke();
+      ctx.restore();
+    } else if (boss.patternState === 'slam' && boss.patternTimer > 0.16) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 171, 64, 0.75)';
+      ctx.lineWidth = 3.5;
+      ctx.setLineDash([8, 6]);
+      ctx.strokeRect(boss.x - 58, GROUND_Y - 12, 116, 12);
+      ctx.restore();
+    }
+
+    ctx.save(); ctx.translate(boss.x, boss.y);
+    const scale = 1.42 + boss.angerPulse * 0.1;
+    ctx.scale(scale, scale);
+    ctx.fillStyle = boss.kind === 'rate_emperor' ? 'rgba(255, 213, 79, 0.26)' : (boss.kind === 'goblin' ? 'rgba(255, 112, 67, 0.25)' : 'rgba(255, 23, 68, 0.28)');
+    ctx.beginPath(); ctx.arc(0, 0, 74, 0, Math.PI * 2); ctx.fill();
+    const radius = 58;
+    const portrait = boss.kind === 'goblin' ? goblinPortrait : (boss.kind === 'inflation' ? inflationPortrait : rateEmperorPortrait);
+    ctx.drawImage(portrait, -radius, -radius, radius * 2, radius * 2);
+    ctx.strokeStyle = boss.kind === 'rate_emperor' ? '#ffd54f' : (boss.kind === 'goblin' ? '#ffab40' : '#ff5252');
+    ctx.lineWidth = 4.5; ctx.beginPath(); ctx.arc(0, 0, radius, 0, Math.PI * 2); ctx.stroke();
+
+    const barW = 124, barH = 12;
+    ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(-barW / 2, -96, barW, barH);
+    ctx.fillStyle = boss.kind === 'rate_emperor' ? '#ffd54f' : (boss.kind === 'goblin' ? '#ff7043' : '#ff1744');
+    ctx.fillRect(-barW / 2 + 2, -94, (barW - 4) * Math.max(0, boss.hp / boss.maxHp), barH - 4);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(-barW / 2, -96, barW, barH);
+    ctx.restore();
+  }
+
+  function drawProjectiles() {
+    for (const pr of projectiles) {
+      ctx.save(); ctx.translate(pr.x, pr.y);
+      if (pr.fromPlayer) {
+        ctx.fillStyle = '#ffd54f'; ctx.strokeStyle = '#ff6f00'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, pr.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#bf360c'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('⚡', 0, 1);
+      } else if (pr.dropHazard) {
+        const isGrounded = pr.y >= GROUND_Y - pr.r - 1;
+        const pulse = 1 + Math.sin(performance.now() * 0.014) * 0.08;
+        ctx.scale(pulse, pulse);
+
+        if (!isGrounded) {
+          // Falling magma/meteor shell with jagged spikes
+          const grad = ctx.createRadialGradient(-4, -5, 3, 0, 0, pr.r + 3);
+          grad.addColorStop(0, '#fff176');
+          grad.addColorStop(0.45, '#ff5722');
+          grad.addColorStop(1, '#7f0000');
+          ctx.fillStyle = grad;
+          ctx.strokeStyle = '#ffe082';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          const spikes = 8;
+          for (let s = 0; s < spikes * 2; s++) {
+            const ang = (Math.PI * s) / spikes;
+            const rad = s % 2 === 0 ? pr.r + 4 : pr.r - 3;
+            const sx = Math.cos(ang) * rad;
+            const sy = Math.sin(ang) * rad;
+            if (s === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#fffde7';
+          ctx.font = '900 15px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('!', 0, 1);
+        } else {
+          // Grounded scorched mine / hazard dome with warning aura
+          const remainRatio = Math.max(0, Math.min(1, (pr.groundedTimer ?? 2.3) / 2.3));
+          ctx.fillStyle = 'rgba(255, 61, 0, 0.22)';
+          ctx.beginPath();
+          ctx.arc(0, 2, pr.r + 7, Math.PI, 0);
+          ctx.fill();
+
+          const domeGrad = ctx.createLinearGradient(0, -pr.r, 0, pr.r);
+          domeGrad.addColorStop(0, '#ff9100');
+          domeGrad.addColorStop(0.6, '#d84315');
+          domeGrad.addColorStop(1, '#3e1007');
+          ctx.fillStyle = domeGrad;
+          ctx.strokeStyle = '#ffd54f';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, 2, pr.r, Math.PI, 0);
+          ctx.lineTo(pr.r + 3, pr.r);
+          ctx.lineTo(-pr.r - 3, pr.r);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Remaining duration arc indicator on top
+          ctx.strokeStyle = '#80e5ff';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, 2, pr.r + 4, Math.PI, Math.PI + Math.PI * remainRatio);
+          ctx.stroke();
+
+          ctx.fillStyle = '#fff59d';
+          ctx.font = '900 14px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('▲', 0, -4);
+        }
+      } else {
+        ctx.fillStyle = '#ff1744'; ctx.strokeStyle = '#3b000c'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(0, 0, pr.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffe082'; ctx.font = '900 17px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('☠', 0, 0.5);
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawPiggyBank() {
+    if (pig.invulnTimer > 0 && Math.floor(pig.invulnTimer * 16) % 2 === 0) return;
+
+    ctx.save(); ctx.translate(pig.x, pig.y);
+    const pigScale = 1.42;
+    if (pig.sliding) {
+      ctx.translate(2, -18); ctx.scale(1.18 * pigScale, 0.72 * pigScale);
+    } else {
+      const bounce = pig.y >= GROUND_Y - 1 ? Math.abs(Math.sin(pig.runCycle)) * -6 : 0;
+      ctx.translate(0, -36 + bounce); ctx.scale(pigScale, pigScale);
+    }
+
+    ctx.strokeStyle = '#e56b96'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-26, -2); ctx.quadraticCurveTo(-36, -12, -32, -18); ctx.quadraticCurveTo(-27, -21, -30, -14); ctx.stroke();
+
+    const legSwing = pig.y < GROUND_Y - 2 ? 0.35 : Math.sin(pig.runCycle) * 0.55;
+    ctx.fillStyle = '#e8789f'; ctx.strokeStyle = '#6b2742'; ctx.lineWidth = 2.5;
+
+    ctx.save(); ctx.translate(-12, 16); ctx.rotate(-legSwing); drawRoundRect(ctx, -5, 0, 10, 12, 4); ctx.fill(); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.translate(12, 16); ctx.rotate(legSwing); drawRoundRect(ctx, -5, 0, 10, 12, 4); ctx.fill(); ctx.stroke(); ctx.restore();
+
+    ctx.fillStyle = '#f48fb1'; ctx.strokeStyle = '#6b2742'; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.moveTo(-6, -16); ctx.lineTo(-14, -36); ctx.lineTo(4, -20); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffbfd5';
+    ctx.beginPath(); ctx.moveTo(-5, -19); ctx.lineTo(-11, -31); ctx.lineTo(1, -21); ctx.closePath(); ctx.fill();
+
+    ctx.fillStyle = '#f48fb1'; ctx.strokeStyle = '#6b2742'; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.moveTo(6, -16); ctx.lineTo(12, -35); ctx.lineTo(19, -16); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffbfd5';
+    ctx.beginPath(); ctx.moveTo(8, -19); ctx.lineTo(12, -30); ctx.lineTo(16, -18); ctx.closePath(); ctx.fill();
+
+    const bodyGrad = ctx.createRadialGradient(-6, -10, 4, 0, 0, 32);
+    bodyGrad.addColorStop(0, '#ffc1d6'); bodyGrad.addColorStop(0.65, '#ff8fb5'); bodyGrad.addColorStop(1, '#ec6b99');
+    ctx.fillStyle = bodyGrad; ctx.strokeStyle = '#6b2742'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(0, 0, 28, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = '#5e1f38'; drawRoundRect(ctx, -6, -19, 14, 4, 2); ctx.fill();
+
+    ctx.fillStyle = '#ffb3cc'; ctx.strokeStyle = '#6b2742'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(25, 2, 8, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#6b2742';
+    ctx.beginPath(); ctx.arc(24, 0, 2, 0, Math.PI * 2); ctx.arc(28, 0, 2, 0, Math.PI * 2); ctx.fill();
+
+    if (pig.blinkTimer < 0) {
+      ctx.strokeStyle = '#2b1826'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(10, -7); ctx.lineTo(17, -7); ctx.stroke();
+    } else {
+      ctx.fillStyle = '#2b1826';
+      ctx.beginPath(); ctx.arc(14, -7, 4.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(15.2, -8.5, 1.6, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.fillStyle = 'rgba(255, 82, 130, 0.55)';
+    ctx.beginPath(); ctx.ellipse(11, 2, 5, 3, 0, 0, Math.PI * 2); ctx.fill();
+
+    if (state.shieldCount > 0) {
+      ctx.strokeStyle = 'rgba(255, 213, 79, 0.9)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(4, 0, 36, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (state.magnetTimer > 0) {
+      ctx.strokeStyle = 'rgba(128, 229, 255, 0.78)'; ctx.lineWidth = 2.5; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.arc(4, 0, 42, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (state.feverTimer > 0) {
+      ctx.strokeStyle = 'rgba(255, 138, 101, 0.85)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(4, 0, 39, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawEffects() {
+    if (state.flashAlpha > 0) {
+      ctx.save(); ctx.globalAlpha = state.flashAlpha; ctx.fillStyle = state.flashColor; ctx.fillRect(0, 0, W, H); ctx.restore();
+    }
+    for (const sw of shockwaves) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, (sw.life / sw.maxLife) * 0.85);
+      ctx.strokeStyle = sw.color;
+      ctx.lineWidth = 6 * (sw.life / sw.maxLife) + 1.5;
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    for (const pt of particles) {
+      ctx.save(); ctx.globalAlpha = Math.max(0, pt.life * 1.6); ctx.fillStyle = pt.color;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+    for (const ft of floatTexts) {
+      ctx.save(); ctx.globalAlpha = Math.min(1, ft.life * 1.3);
+      ctx.font = '900 16px "Apple SD Gothic Neo", sans-serif'; ctx.textAlign = 'center';
+      ctx.strokeStyle = 'rgba(15, 18, 30, 0.88)'; ctx.lineWidth = 4;
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+    const gw = 166, gh = 12, gx = 18, gy = 74;
+    const gRatio = Math.max(0, Math.min(1, state.piggyGauge / state.piggyGaugeMax));
+    ctx.save();
+    ctx.fillStyle = 'rgba(16, 21, 34, 0.85)';
+    drawRoundRect(ctx, gx, gy, gw, gh, 6);
+    ctx.fill();
+    ctx.fillStyle = '#ffd54f';
+    drawRoundRect(ctx, gx + 2, gy + 2, (gw - 4) * gRatio, gh - 4, 4);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 1.5;
+    drawRoundRect(ctx, gx, gy, gw, gh, 6);
+    ctx.stroke();
+    ctx.font = '800 11.5px "Apple SD Gothic Neo", sans-serif';
+    ctx.fillStyle = '#ffe082';
+    ctx.textAlign = 'left';
+    ctx.fillText(`🐷 저금통 게이지 ${Math.floor(gRatio * 100)}% (100% → 🛡️)`, gx + 4, gy + 24);
+    ctx.restore();
+
+    if (state.combo >= 2) {
+      ctx.save();
+      ctx.font = '900 18px "Apple SD Gothic Neo", sans-serif'; ctx.textAlign = 'left';
+      ctx.fillStyle = '#ffe082'; ctx.strokeStyle = 'rgba(15, 18, 30, 0.9)'; ctx.lineWidth = 4;
+      const cText = `🔥 ${state.combo} COMBO`;
+      ctx.strokeText(cText, 18, 108); ctx.fillText(cText, 18, 108);
+      ctx.restore();
+    }
+    if (state.slowMoTimer > 0) {
+      ctx.save(); ctx.strokeStyle = 'rgba(128, 229, 255, 0.6)'; ctx.lineWidth = 8; ctx.strokeRect(4, 4, W - 8, H - 8); ctx.restore();
+    }
+  }
+
+  function render() {
+    ctx.save();
+    if (state.shake > 0) {
+      ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+    }
+    drawBackground();
+    drawGates();
+    drawObstacles();
+    drawItems();
+    drawCoins();
+    drawBoss();
+    drawProjectiles();
+    drawPiggyBank();
+    drawEffects();
+    ctx.restore();
+  }
+
+  function loop(now) {
+    try {
+      const safeNow = Number.isFinite(now) ? now : performance.now();
+      const rawDt = (safeNow - lastTime) / 1000;
+      lastTime = safeNow;
+      const dt = Number.isFinite(rawDt) ? Math.min(0.033, Math.max(0.001, rawDt)) : 0.016;
+      if (state.mode === 'gameover_wrap') {
+        state.gameoverWrapTimer -= dt;
+        if (!Number.isFinite(state.gameoverWrapTimer) || state.gameoverWrapTimer <= 0) {
+          finishGame(false);
+        }
+      } else if (state.mode === 'victory_finale') {
+        state.finaleTimer -= dt;
+        if (!Number.isFinite(state.finaleTimer) || state.finaleTimer <= 0) {
+          finishGame(true);
+        }
+      }
+      update(dt);
+      render();
+    } catch (err) {
+      if (state.mode === 'gameover_wrap') finishGame(false);
+      else if (state.mode === 'victory_finale') finishGame(true);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+  updateHud();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
